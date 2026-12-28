@@ -16,7 +16,8 @@
 @font-face{font-family:"Bookk Gothic";font-weight:700;src:url("fonts/Bookk_Gothic_Bold.ttf") format("truetype");font-display:swap}
 :root{color-scheme:light;--mat:#a5dccb;--deep:#1c0a26;--plum:#2a1236;--ink:#fff4ea;--y:#ffd95c}
 *{box-sizing:border-box;margin:0}
-body{height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--mat);color:var(--plum);font:400 14px/1.5 "Bookk Gothic",system-ui,sans-serif;word-break:keep-all}
+/* 어느 폰에서나 구성이 같도록 가로 390인 화면으로 그리고 통째로 확대·축소한다 */
+body{zoom:var(--z,1);height:calc(100vh/var(--z,1));height:calc(100dvh/var(--z,1));display:flex;flex-direction:column;background:var(--mat);color:var(--plum);font:400 14px/1.5 "Bookk Gothic",system-ui,sans-serif;word-break:keep-all}
 /* 게임 매트: 주사위, 말, 카드, 육각 타일 무늬 */
 .mat{position:fixed;inset:0;width:100%;height:100%;z-index:-2}
 header{position:relative;flex:none;overflow:hidden}
@@ -38,6 +39,11 @@ a.game:active{transform:scale(.98)}
 a.game:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
 footer{flex:none;padding:6px 14px 12px;text-align:center;font-size:13px}
 </style></head><body>
+<script>
+const fit = () => document.documentElement.style.setProperty('--z', Math.min(1.25, document.documentElement.clientWidth / 390));
+fit();
+addEventListener('resize', fit);
+</script>
 <svg class="mat" aria-hidden="true"><defs>
 <g id="die"><rect x="-15" y="-15" width="30" height="30" rx="7"/><g class="pip"><circle cx="-7" cy="-7" r="3"/><circle cx="7" cy="-7" r="3"/><circle r="3"/><circle cx="-7" cy="7" r="3"/><circle cx="7" cy="7" r="3"/></g></g>
 <path id="pawn" d="M0-20a9 9 0 0 1 5 16.500q1 8 8 14.500 3 6-2 6h-22q-5 0-2-6 7-6.500 8-14.500A9 9 0 0 1 0-20z"/>
