@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>아컴호러 카드게임 도우미</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- 앱 연결: 설치 정보, 오프라인 기능, 목록 버튼 -->
+<meta name="theme-color" content="#081f24">
+<link rel="manifest" href="../../manifest.json">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
+<script src="../../app.js" defer></script>
+<style>
+@font-face{font-family:"Bookk";font-weight:400;src:url("../../fonts/Bookk_Gothic_Light.ttf") format("truetype");font-display:swap}
+@font-face{font-family:"Bookk";font-weight:700;src:url("../../fonts/Bookk_Gothic_Bold.ttf") format("truetype");font-display:swap}
+:root{color-scheme:dark;--bg:#0f3037;--deep:#081f24;--up:#1b464e;--line:#5f8f92;--ink:#fff6e3;--soft:#c9dedb;--lamp:#ffd95c;--ok:#8be0a4;--no:#ff9a82}
+*{box-sizing:border-box;min-width:0;margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.45 "Bookk",sans-serif;overflow-x:hidden}
+button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+/* 화면 맞춤: --z 확대 비율, --e 남는 높이. 가로 412, 세로 757 한 가지로 그린다 */
+.app{zoom:var(--z,1);width:412px;height:calc(757px + var(--e,0px));margin:auto;display:flex;flex-direction:column}
+nav{flex:none;display:flex;height:calc(45px + var(--e,0px)*.06);background:var(--deep);box-shadow:0 0 0 100vmax var(--deep);clip-path:inset(0 -100vmax);padding:0 6px}
+nav button{flex:1 1 auto;padding:0;white-space:nowrap;background:none;font-size:16px;font-weight:700;color:var(--soft);border-bottom:3px solid transparent}nav button[aria-current]{color:var(--lamp);border-color:var(--lamp)}
+header{position:relative;box-shadow:0 0 0 100vmax var(--deep);clip-path:inset(0 -100vmax);height:calc(48px + var(--e,0px)*.06);background:var(--deep);flex:none;overflow:hidden}
+header>svg{position:absolute;right:24px;bottom:0;height:100%}
+h1{position:absolute;left:16px;top:0;bottom:0;display:flex;align-items:center;font-size:25px}
+.home{position:absolute;right:6px;top:0;bottom:0;display:flex;align-items:center;color:var(--ink);text-decoration:none;font-size:15px;font-weight:700;line-height:1}
+.home span{padding:8px 10px;border-radius:12px;background:var(--deep);box-shadow:inset 0 0 0 1.5px var(--line)}
+main{flex:1;min-height:0;display:flex;flex-direction:column;padding:calc(8px + var(--e,0px)*.03) 10px 0}
+fieldset{border:0;padding:0;margin:0 0 calc(7px + var(--e,0px)*.03);flex:none}
+legend{padding:0 2px 3px;font-size:14px;line-height:19px;font-weight:700;color:var(--soft)}
+.row{display:flex;gap:6px;height:calc(42px + var(--e,0px)*.06)}
+.row button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 4px;border-radius:12px;background:var(--up);font-size:15px;line-height:1.2;white-space:nowrap}
+.row button span:has(br){font-size:13.5px;letter-spacing:-.02em}
+.row button svg{width:22px;height:22px;flex:none}
+.row button[aria-pressed=true]{background:var(--lamp);color:#20180a;font-weight:700}
+.row p{flex:1;display:flex;align-items:center;padding:0 14px;border-radius:12px;box-shadow:inset 0 0 0 1.5px #2f5f66;color:var(--soft);font-size:15px}
+#out{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;border-radius:18px;background:var(--deep);padding:8px 14px;box-shadow:inset 0 0 0 2px var(--c)}
+#out.o{--c:var(--ok)}#out.c{--c:var(--lamp)}#out.x{--c:var(--no)}
+#out h2{display:flex;align-items:center;gap:10px;font-size:23px;line-height:1.2;color:var(--c)}
+#out h2 svg{width:32px;height:32px;flex:none}
+.cost{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.cost div{border-radius:10px;background:var(--bg);text-align:center;padding:5px 2px;font-size:13px;line-height:18px;color:var(--soft)}
+.cost b{display:block;font-size:16px;line-height:21px;color:var(--ink)}.cost .bad b{color:var(--no)}
+#note{word-break:keep-all;font-size:15px;line-height:1.4}
+#src{font-size:12.5px;line-height:17px;color:var(--soft)}
+.view{flex:1;min-height:0;display:flex;flex-direction:column}
+/* 소개·규칙: 위에 차례, 가운데 칸, 아래에 이전·다음 */
+.chap{flex:none;display:flex;gap:5px;height:calc(36px + var(--e,0px)*.06);margin-bottom:calc(8px + var(--e,0px)*.03)}
+.chap[hidden],.pager[hidden]{display:none}.chap button{flex:1;border-radius:11px;background:var(--up);font-size:15px;padding:0;white-space:nowrap}.chap button[aria-pressed=true]{background:var(--ink);color:#20180a;font-weight:700}
+.panel{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;border-radius:20px;background:var(--up);padding:calc(12px + var(--e,0px)*.04) 14px;word-break:keep-all;overflow:hidden}
+.panel h2{font-size:24px;line-height:1.25;text-align:center}.panel .lead{text-align:center;font-size:17px;line-height:1.5}
+.panel svg.pic{display:block;width:100%;border-radius:14px;flex:none}
+.from{font-size:12.5px;line-height:17px;color:var(--soft);text-align:right}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;font-size:14px;color:var(--soft)}.facts div{background:var(--deep);border-radius:12px;padding:7px 2px}.facts b{display:block;font-size:16px;color:var(--lamp)}
+/* 소개: 글씨, 그림, 간격을 스페이스 크루 소개와 똑같이 맞춘다 */
+.panel.intro{padding:13px 16px calc(13px + var(--e,0px)*.1)}.panel.intro>*{flex-shrink:0}.panel.intro h2{font-size:29px;line-height:1.15;margin-bottom:10px}
+.panel.intro svg.pic{height:246px;margin-bottom:10px}.panel.intro .lead{font-size:18px;line-height:1.55;margin-block:4px}.panel .ask{color:var(--lamp)}
+.panel.intro .hd{display:flex;align-items:center;justify-content:space-between;height:34px;margin:0 -8px 10px 0;padding-right:8px}.panel.intro .hd h2{margin:0}
+.sw{display:grid;grid-template-columns:70px 70px;gap:5px}.sw button{height:34px;border-radius:10px;background:var(--deep);font-size:16px;padding:0}.sw button[aria-pressed=true]{background:var(--ok);color:#20180a}.sw button+button[aria-pressed=true]{background:var(--lamp)}
+.sub{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px;margin:0 0 8px}.sub[hidden]{display:none}.sub button{height:28px;border-radius:9px;background:var(--deep);font-size:14px;padding:0}.sub button[aria-pressed=true]{background:var(--lamp);color:#20180a;font-weight:700}
+.kitl{flex:1 1 0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);border-top:1px solid var(--line);margin-bottom:calc(var(--e,0px)*-.1);text-align:center}
+.kitl>div{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}.kitl>div:nth-child(n+4){border-top:1px solid var(--line)}
+.kitl svg{width:92px;height:70px;margin-bottom:6px}.kitl h3{font-size:18px;line-height:20.7px}.kitl b{font-size:16px;line-height:20px;color:var(--lamp)}.kitl p{margin-top:3px;font-size:14.5px;line-height:19.6px;color:var(--soft);white-space:nowrap}
+.kitc{flex:1 1 0;display:grid;grid-template-rows:auto 2fr auto 2fr;gap:6px;margin-bottom:calc(var(--e,0px)*-.1);text-align:center}
+.kitc>h3{display:flex;justify-content:space-between;align-items:center;font-size:18px;line-height:30px;padding:0 14px;border-radius:10px;background:var(--deep)}.kitc>h3 b{font-size:16px;color:var(--lamp)}
+.kitc>div{display:flex;flex-wrap:wrap;justify-content:center;min-height:0}.kitc>div>div{width:33.33%;height:50%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.kitc svg{width:71px;height:54px;margin-bottom:2px}.kitc div h3{font-size:16px;line-height:19px}.kitc p{font-size:13px;line-height:17px;color:var(--soft);white-space:nowrap}
+.step{flex:1 1 0;min-height:0;display:grid;grid-template-rows:repeat(4,1fr);margin:0 -8px calc(var(--e,0px)*-.1);border-radius:18px;overflow:hidden;background:linear-gradient(#27626a,#27626a 38%,#143945 60%,#061417)}
+.step>div{display:grid;align-items:center;min-height:0;padding:4px 14px}.step>div+div{border-top:1px solid #fff6e340}
+.step h3{white-space:nowrap;line-height:1.25}.step h3 span{display:block}.step h3 i{display:inline-block;margin:0 8px 5px 0;padding:3px 9px;border-radius:13px;background:var(--no);color:#2a0d12;font-style:normal;font-size:14px;line-height:17.5px;vertical-align:middle}
+.step small{font-size:15px;color:var(--lamp);vertical-align:middle;position:relative;top:-2.5px}.step p{margin-top:2px;font-size:15.5px;line-height:1.4;white-space:nowrap}
+.tale>div{grid-template-columns:80px 1fr;column-gap:13px;padding:10px 8px 6px 12px}.tale h3{font-size:22px;line-height:1.15;letter-spacing:-.02em}.tale svg{width:80px;height:80px}
+.real>div{grid-template-columns:1fr 94px}.real h3{font-size:24px}.real svg{width:84px;height:84px;justify-self:center}.real svg.cap{height:100px}
+.panel.intro .facts{margin-top:12px;font-size:13px;line-height:1.3}.panel.intro .facts div{padding:6px 4px}.panel.intro .facts b{font-size:15px;line-height:1.4}
+.st{display:grid;grid-template-columns:32px 1fr;gap:0 10px;align-items:center;font-size:15px;line-height:1.38;background:var(--deep);border-radius:12px;padding:8px 11px}
+.st i{font-style:normal;font-weight:700;width:30px;height:30px;border-radius:50%;background:var(--k,var(--lamp));color:#20180a;display:grid;place-items:center;font-size:16px}
+.st b{color:var(--k,var(--lamp))}.st p b:first-child{font-size:16.5px}.tight .st{padding:4px 10px;font-size:14px;line-height:1.32}.tight .st i{width:26px;height:26px;font-size:14px}
+button.ph{border:0;width:100%;text-align:left;padding:13px 12px;grid-template-columns:42px 1fr;color:var(--ink)}button.ph i{width:40px;height:40px;font-size:20px}button.ph b{display:block;font-size:19px;color:var(--k)}
+.k1{--k:#c9a6ff}.k2{--k:#ffd95c}.k3{--k:#ff9a82}.k4{--k:#8be0a4}
+.acts{display:grid;gap:4px}.acts h3{font-size:14px;line-height:19px;color:var(--no)}.acts h3.s{color:var(--ok)}
+.acts p{display:grid;grid-template-columns:62px 1fr;font-size:14.5px;line-height:19px;background:var(--deep);border-radius:9px;padding:6px 10px}.acts p b{font-size:15.5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two>div{background:var(--deep);border-radius:14px;padding:10px;font-size:15px;line-height:1.4;text-align:center}.two b{display:block;font-size:18px;color:var(--k)}.two svg{width:56px;height:56px;margin:auto;display:block}.sum.four p{margin:0;font-size:15px;color:var(--ink)}.sum.four p b{display:inline;font-size:inherit;line-height:inherit}.map{display:block;width:100%;padding:0;background:none;border:0;cursor:zoom-in}.map svg{display:block;width:100%}.mapv{position:fixed;inset:0;z-index:9;background:#143945;touch-action:none;user-select:none;-webkit-user-select:none}.mapv[hidden]{display:none}.mapv svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}.mapv p{position:absolute;top:max(12px,env(safe-area-inset-top));left:0;right:0;margin:0;text-align:center;font-size:15px;color:#fff6e3;pointer-events:none}.mapv div{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;gap:10px;pointer-events:none}.mapv button{pointer-events:auto;min-width:56px;height:48px;padding:0 18px;border:0;border-radius:14px;background:#ffd95a;color:#20180a;font:inherit;font-size:19px;font-weight:700;box-shadow:0 2px 8px #0008}.tight.slim .st{padding:3px 10px;line-height:1.26}.zoom{display:block;width:100%;margin-top:7px}.panel .underh{text-align:center;font-size:15px;line-height:1.35;margin-top:3px;color:var(--ink)}.pouch{background:var(--deep);border-radius:14px;padding:6px 12px 8px}.pouch .fo{padding:0 0 6px;background:none}.pouch .fo svg{height:52px}.tk{display:grid;grid-template-columns:62px 1fr;gap:10px;align-items:center;border-top:1px solid #fff6e326;padding:6px 0;font-size:14px;line-height:1.35}.tk:last-child{padding-bottom:0}.tk svg{display:block;margin:auto;width:50px;height:38px}.tk.k3 svg{height:47px}.tk b{display:block;font-size:16px;color:var(--k)}.two svg.card{width:54px;height:76px;margin-bottom:4px}.two br+svg.card{margin-top:6px}.fo u,.st u{text-decoration:none;color:var(--ink);font-weight:700}
+.fo{display:grid;grid-template-columns:62px 1fr;gap:10px;align-items:center;background:var(--deep);border-radius:14px;padding:9px 12px;font-size:15px;line-height:1.4}.fo svg{width:58px;height:58px;color:var(--k)}.fo b{display:block;font-size:17px;color:var(--k)}
+.sum{display:flex;align-items:center;justify-content:space-between;background:var(--deep);border-radius:14px;padding:9px 12px;text-align:center;font-size:12.5px;line-height:17px;color:var(--soft)}.sum b{display:block;font-size:22px;line-height:28px;color:var(--ink)}.sum .a b{color:var(--ok)}
+.per{display:flex;align-items:center;gap:7px;margin:5px 0 4px;font-size:18px;font-weight:700}.per svg{width:36px;height:36px}.ic{width:18px;height:18px;vertical-align:-3px;margin:0 1px}
+/* 시나리오 덱: 노란 테두리로 묶고 윗변에 이름표를 단다 */
+.box{position:relative;border:2px solid var(--lamp);border-radius:18px;padding:15px 7px 7px;margin-top:8px}.box>em{position:absolute;left:50%;top:-13px;transform:translateX(-50%);padding:3px 12px;border-radius:12px;background:var(--lamp);color:#20180a;font-style:normal;font-weight:700;font-size:14px;line-height:18px;white-space:nowrap}
+.box .top{display:grid;grid-template-columns:62px 1fr;gap:10px;align-items:center;font-size:15px;line-height:1.4;margin:0 0 8px 4px}.box .top svg{width:58px;height:72px}.box .top b{font-size:18px;color:var(--k)}
+.snug{display:contents}.snug .fo{padding:6px 12px;font-size:14px;line-height:1.35}.snug .st{padding:5px 11px;font-size:14px}
+.sum.four{display:block;padding:8px 12px}
+.pager{flex:none;display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;text-align:center;height:calc(44px + var(--e,0px)*.06);margin-top:calc(8px + var(--e,0px)*.03)}
+.pager button{height:100%;border-radius:13px;background:var(--up);font-size:16px}.pager button:last-child{background:var(--lamp);color:#20180a;font-weight:700}.pager button:disabled{opacity:.4;cursor:default}
+.ox{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ox button{height:76px;border-radius:16px;background:var(--deep);display:grid;place-items:center}.ox svg{width:40px;height:40px}.ox button:first-child{color:var(--ok)}.ox button:last-child{color:var(--no)}.ox [aria-pressed=true]{box-shadow:inset 0 0 0 3px currentColor}
+.quiz{min-height:96px;display:grid;place-items:center;text-align:center;font-size:20px;line-height:1.45;font-weight:700}
+.ans{min-height:112px;background:var(--deep);border-radius:14px;padding:12px 14px;font-size:16px}.ans b{display:block;font-size:19px}
+.go{height:46px;border-radius:13px;background:var(--lamp);color:#20180a;font-weight:700}
+/* 라운드 진행 */
+#phases{flex:none;display:flex;gap:5px;align-items:stretch;text-align:center;font-size:15px;line-height:1;height:calc(38px + var(--e,0px)*.05);margin-bottom:calc(8px + var(--e,0px)*.02)}
+#phases>*{display:grid;place-items:center}#phases b{width:82px;font-size:17px}#phases span{flex:1;border-radius:11px;box-shadow:inset 0 0 0 1.5px #2f5f66;color:var(--soft)}#phases [aria-current]{background:var(--k);box-shadow:none;color:#20180a;font-weight:700}#phases [data-skip]{opacity:.4;text-decoration:line-through}#phases button{width:52px;border-radius:11px;background:var(--up);padding:0;font-size:14px}
+#v-play h2{color:var(--k,var(--ink))}#v-play ul{list-style:none;padding:0;display:grid;gap:7px;font-size:17px;line-height:1.42}#v-play li{position:relative;padding-left:16px}#v-play li:before{content:"";position:absolute;left:2px;top:9px;width:7px;height:7px;border-radius:50%;background:var(--k)}
+#v-play .turn~ul{font-size:16px;gap:5px}
+.turn{display:grid;grid-template-columns:78px 1fr;gap:12px;align-items:center;background:var(--deep);border-radius:14px;padding:8px 14px;text-align:center}.turn svg{display:block;width:78px;height:117px}.turn p{font-size:18px}.turn b{color:var(--k)}.turn .tip{font-size:13px;color:var(--soft)}
+.stage{flex:1;min-height:0;display:flex;position:relative;overflow:hidden}.stage .panel{min-width:0}.stage .old{position:absolute;inset:0;pointer-events:none}
+#dots{position:relative;z-index:1;flex:none;display:flex;align-items:flex-start;justify-content:center;gap:6px;height:0;pointer-events:none}#dots i{flex:none;margin-top:calc(3px + var(--e,0px)*.025);width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.35}#dots .on{background:var(--lamp);opacity:1}
+.dots{display:flex;justify-content:center;gap:14px;margin:6px 0}.dots button{width:52px;height:52px;padding:0;border-radius:50%;background:var(--k);color:#20180a;font-size:22px;font-weight:700}.dots [aria-pressed=true]{background:var(--up);color:var(--soft)}
+.links button{height:42px;border-radius:12px;background:var(--deep);font-size:15px;color:var(--lamp)}
+.free{display:flex;gap:9px;align-items:center;font-size:14.5px;line-height:1.35;background:var(--bg);border-radius:12px;padding:8px 11px}.free svg{width:24px;height:24px;flex:none;color:var(--lamp)}
+#v-play .big{justify-content:flex-start;gap:calc(13px + var(--e,0px)*.07)}#v-play .big ul{font-size:17.5px;gap:6px}#v-play .big li:before{top:10px}#v-play .big .from{margin-top:auto}
+#v-play .row button:not([aria-pressed=true]){background:var(--deep)}
+.go.sub{background:var(--deep);color:var(--ink);font-weight:400}
+/* 회합 */
+.dots svg{width:26px;height:26px}
+#v-gather .row{flex:none;height:36px}#v-gather .row button:not([aria-pressed=true]){background:var(--deep)}#v-gather .links button{height:36px}#v-gather .links .on{background:var(--lamp);color:#20180a;font-weight:700}
+.cks{display:grid;gap:4px}.ck{display:grid;grid-template-columns:28px 1fr;gap:9px;align-items:center;text-align:left;background:var(--deep);border-radius:11px;padding:4px 9px;min-height:36px;font-size:15px;line-height:19px;word-break:keep-all}.ck small{display:block;font-size:13px;line-height:17px;color:var(--soft)}
+.ck i{font-style:normal;font-weight:700;font-size:14px;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--line);color:var(--soft)}.ck i svg{width:20px;height:20px}.ck[aria-pressed=true] i{background:var(--ok);box-shadow:none;color:#20180a}.ck[aria-pressed=true] span{opacity:.55}
+.ck{grid-template-columns:28px 1fr auto!important}.pics{display:flex;gap:3px}.pics svg{height:28px;width:20px}.pics svg.w{width:38px}.pics svg.r{width:26px}
+.say h2{display:flex;align-items:center;justify-content:center;gap:10px}.say h2 svg{width:30px;height:42px}.track .hd b{display:flex;align-items:center;gap:9px}.track .hd svg{width:50px;height:34px}
+.two svg.wide{width:88px;height:60px}
+.warn{font-size:14px;line-height:19px;text-align:center;color:var(--no)}
+#v-gather ul{list-style:none;padding:0;display:grid;gap:7px;font-size:17px;line-height:1.4}#v-gather li{position:relative;padding-left:16px}#v-gather li:before{content:"";position:absolute;left:2px;top:9px;width:7px;height:7px;border-radius:50%;background:var(--k,var(--lamp))}
+.find{flex:none;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:calc(40px + var(--e,0px)*.04);gap:6px}.find button{border-radius:10px;background:var(--deep);font-size:15px;padding:0 3px;word-break:keep-all}.find button[aria-pressed=true]{background:var(--lamp);color:#20180a;font-weight:700}
+#v-gather .g-trick,#v-gather .g-foe{justify-content:flex-start;gap:12px}#v-gather .g-trick .from,#v-gather .g-foe .from{margin-top:auto}
+.say{display:grid;gap:calc(12px + var(--e,0px)*.04);background:var(--deep);border-radius:16px;padding:14px 13px}.say ul{font-size:18px!important;gap:9px!important}.kin{font-size:14px;line-height:1.4;color:var(--soft)}
+.bag{background:var(--deep);border-radius:14px;padding:8px 11px;font-size:14px}.bag>div{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.bag svg{width:32px;height:32px}
+.tok{display:grid;grid-template-columns:38px 72px 1fr;gap:7px;align-items:center;background:var(--deep);border-radius:14px;padding:7px 10px;font-size:14.5px;line-height:1.35;min-height:54px}.tok svg{width:38px;height:38px}.tok b{color:var(--lamp);font-size:16px;text-align:center;white-space:nowrap}
+.track{display:grid;gap:9px;background:var(--deep);border-radius:16px;padding:11px 12px}.track .hd{display:flex;justify-content:space-between;align-items:center;font-size:20px;color:var(--k)}.track .hd span{font-size:16px;font-weight:700;background:var(--k);color:#20180a;border-radius:9px;padding:2px 10px}.track .links button{background:var(--up)}#v-gather .track ul{font-size:16px;gap:5px}.lead2{font-size:14px;color:var(--soft)}
+/* 로랜드 덱 */
+.deck{flex:none;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:calc(38px + var(--e,0px)*.04);gap:5px;margin-bottom:8px}
+.deck button{border-radius:10px;background:var(--up);font-size:14px;line-height:1.15;padding:0 3px;word-break:keep-all}.deck button[aria-pressed=true]{background:var(--lamp);color:#20180a;font-weight:700}
+.info{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly;gap:6px;background:var(--deep);border-radius:18px;padding:8px 13px;word-break:keep-all}
+.info h2{font-size:22px;line-height:1.2}.info h2 small{font-size:14px;font-weight:400;color:var(--soft);margin-left:8px}
+.chips{display:flex;gap:6px;text-align:center;font-size:12.5px;line-height:17px;color:var(--soft)}.chips div{flex:1 1 auto;background:var(--bg);border-radius:10px;padding:4px 6px;white-space:nowrap}.chips b{display:block;font-size:15px;line-height:20px;color:var(--ink)}
+.use{background:var(--bg);border-radius:12px;padding:8px 10px 9px;font-size:15px;line-height:1.38}.use div{display:flex;justify-content:space-between;align-items:center;min-height:32px}.use b{font-size:16px;color:var(--lamp)}.use b svg{width:19px;height:19px;vertical-align:-4px;margin-right:5px}
+.use button{height:32px;border-radius:9px;background:var(--up);font-size:13px;color:var(--lamp);padding:0 10px}
+footer{flex:none;height:calc(36px + var(--e,0px)*.03);padding-top:calc(9px + var(--e,0px)*.015);line-height:18px;text-align:center;font-size:11.5px;letter-spacing:-.02em;color:var(--soft);white-space:nowrap}
+</style></head><body>
+<script>
+// 어느 폰에서나 구성이 같도록 한 가지 화면으로 그리고 통째로 확대·축소한다. 남는 높이(--e)는 버튼과 결과 칸에 나눠 준다.
+const fit=()=>{const {clientWidth:w,clientHeight:h}=document.documentElement,z=Math.max(.6,Math.min(1.85,w/412,h/757)),r=document.documentElement.style;r.setProperty('--z',z);r.setProperty('--e',Math.max(0,h/z-757)+'px')};
+fit();addEventListener('resize',fit);
+</script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="act" viewBox="0 0 24 24"><path d="M2 5l9 7-9 7 3-7zM11 5l11 7-11 7 3-7z" fill="currentColor"/></symbol>
+<symbol id="free" viewBox="0 0 24 24"><path d="M1 16L10 6l2 6 4-4 1 4 6-1-9 7-2-5-4 4-1-4z" fill="currentColor"/></symbol>
+<symbol id="react" viewBox="0 0 24 24"><path d="M3 6q15-4 17 5 0 6-8 7v4l-8-6 8-6v4q4-1 4-3-1-5-13-5z" fill="currentColor"/></symbol>
+<symbol id="o" viewBox="0 0 32 32"><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="5"/></symbol>
+<symbol id="c" viewBox="0 0 32 32"><path d="M16 5l12 21H4z" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round"/></symbol>
+<symbol id="x" viewBox="0 0 32 32"><path d="M6 6l20 20M26 6L6 26" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/></symbol>
+<symbol id="inv" viewBox="0 0 80 120"><path d="M12 120V84q0-22 28-22t28 22v36z" fill="#8a5a3c"/><path d="M40 62l-11 6 11 24 11-24z" fill="#fff6e3"/><path d="M40 72l-4 5 4 17 4-17z" fill="#c8503c"/><circle cx="40" cy="44" r="17" fill="#f3c9a0"/><path d="M12 36q28-10 56 0-4 6-28 6T12 36z" fill="#3b2a22"/><path d="M24 34q-1-20 16-20t16 20q-16-5-32 0z" fill="#4d382d"/><path d="M24 32q16-5 32 0v4q-16-5-32 0z" fill="#c8503c"/><path d="M34 47h0M46 47h0" stroke="#20180a" stroke-width="4" stroke-linecap="round"/></symbol>
+<symbol id="tick" viewBox="0 0 24 24"><path d="M5 13l5 5 9-11" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="foe" viewBox="0 0 60 84"><rect x="1.500" y="1.500" width="57" height="81" rx="7" fill="#4a1f22" stroke="#d8c9a4" stroke-width="3"/><path d="M4 9q0-5 5-5h42q5 0 5 5v24q-10 13-26 13T4 33z" fill="#e6d9b8"/><path d="M9 9h13l-6.500 13z" fill="#a8423a"/><path d="M22 9h16l-8 17z" fill="#2b2620"/><path d="M38 9h13l-6.500 13z" fill="#3f7a55"/><path d="M12 47l9 8q9-5 18 0l9-8-3 17q0 14-15 14T15 64z" fill="#c9a08a"/><path d="M20 61l7 3M40 61l-7 3" stroke="#2b1210" stroke-width="3.500" stroke-linecap="round"/><path d="M22 70h16l-2 5-3-2-3 3-3-3-3 2z" fill="#2b1210"/></symbol>
+<symbol id="trick" viewBox="0 0 60 84"><rect x="1.500" y="1.500" width="57" height="81" rx="7" fill="#2b2620" stroke="#d8c9a4" stroke-width="3"/><path d="M8 5h44q0 14-9 21l7 24H10l7-24Q8 19 8 5z" fill="#4e6f73"/><path d="M19 47q-3-16 5-20-1-12 6-12t6 12q8 4 5 20" fill="#1d2f33"/><path d="M26 24h0M34 24h0" stroke="#ffd95c" stroke-width="4" stroke-linecap="round"/><path d="M4 50h52v25q0 5-5 5H9q-5 0-5-5z" fill="#e6d9b8"/><path d="M15 57h30M11 64h38M11 70h30" stroke="#7d6f56" stroke-width="2.500" stroke-linecap="round"/></symbol>
+<symbol id="enc" viewBox="0 0 60 84"><rect x="1.500" y="1.500" width="57" height="81" rx="7" fill="#b3a07c" stroke="#e6d9b8" stroke-width="3"/><path d="M4 80V56q9 4 9-6t8-6q5 3 1 7-4 1-3-2M56 80V48q-10 6-10-5t-9-6q-5 3-1 7 4 1 3-2M30 80q-10-12 0-20t0-22-1-20q7-3 8 3-1 5-5 3" fill="none" stroke="#352b22" stroke-width="6" stroke-linecap="round"/><path d="M4 70h52v5q0 5-5 5H9q-5 0-5-5z" fill="#352b22"/></symbol>
+<symbol id="mine" viewBox="0 0 60 84"><rect x="1.500" y="1.500" width="57" height="81" rx="7" fill="#3e4f74" stroke="#aebbd6" stroke-width="3"/><ellipse cx="30" cy="42" rx="17" ry="24" fill="#141a28" stroke="#aebbd6" stroke-width="2.500"/><circle cx="30" cy="42" r="7" fill="none" stroke="#aebbd6" stroke-width="2.500"/></symbol>
+<symbol id="mini" viewBox="0 0 60 84"><rect x="1.500" y="1.500" width="57" height="81" rx="7" fill="#46688a" stroke="#e6d9b8" stroke-width="3"/><path d="M3 30h14V16h9v14M57 34H45V20h-8" fill="none" stroke="#34506e" stroke-width="6"/><use href="#inv" x="7" y="12" width="46" height="69"/></symbol>
+<symbol id="plot" viewBox="0 0 112 76"><rect x="1.500" y="1.500" width="109" height="73" rx="7" fill="#5b5a40" stroke="#d8c9a4" stroke-width="3"/><path d="M3 48q18-14 40-6v31H9q-6 0-6-6z" fill="#34351f"/><path d="M13 45q4-18 16-13l3-7 3 8q6 6 1 14-9 9-20-2z" fill="#b8b0a0"/><path d="M43 7q32-6 62 0v62q-30-6-62 0z" fill="#e6d9b8" stroke="#2b2620" stroke-width="2.500"/><path d="M60 20h29M53 30h43M53 38h43M69 46h27" stroke="#7d6f56" stroke-width="2.500" stroke-linecap="round"/><circle cx="55" cy="57" r="9" fill="#a83244"/></symbol>
+<symbol id="goal" viewBox="0 0 112 76"><rect x="1.500" y="1.500" width="109" height="73" rx="7" fill="#7a6277" stroke="#d8c9a4" stroke-width="3"/><path d="M69 58q20-6 40 0v9q0 6-6 6H69z" fill="#33404a"/><path d="M75 60V32l14-15 15 15v28z" fill="#33283a"/><path d="M84 38h10v15H84z" fill="#ffd95c"/><path d="M7 7q32-6 62 0v62q-30-6-62 0z" fill="#e6d9b8" stroke="#2b2620" stroke-width="2.500"/><path d="M24 20h29M16 30h43M16 38h43M16 46h27" stroke="#7d6f56" stroke-width="2.500" stroke-linecap="round"/><circle cx="57" cy="57" r="9" fill="#5f8f52"/></symbol>
+<symbol id="hid" viewBox="0 0 60 84"><rect x="1.500" y="1.500" width="57" height="81" rx="7" fill="#3a4a34" stroke="#d8c9a4" stroke-width="3"/><path d="M4 9q0-5 5-5h42q5 0 5 5v4H4z" fill="#dfe0c0"/><path d="M4 48q26-10 52 0v27q0 5-5 5H9q-5 0-5-5z" fill="#dfe0c0"/><path d="M30 15a7 7 0 0 1 4 13l3 11H23l3-11a7 7 0 0 1 4-13z" fill="#ffd95c"/><path d="M13 71h0M24 71h0M36 71h0M47 71h0" stroke="#8c8a5e" stroke-width="7" stroke-linecap="round"/></symbol>
+<symbol id="loc" viewBox="0 0 60 84"><rect x="1.500" y="1.500" width="57" height="81" rx="7" fill="#6a4a35" stroke="#d8c9a4" stroke-width="3"/><path d="M4 9q0-5 5-5h42q5 0 5 5v4H4z" fill="#e6d9b8"/><path d="M14 44V22h12v22M34 40V20h14v20" fill="#ffd95c" opacity=".75"/><path d="M4 48q26-10 52 0v27q0 5-5 5H9q-5 0-5-5z" fill="#e6d9b8"/><circle cx="11" cy="47" r="7.500" fill="#2b2620"/><circle cx="49" cy="47" r="7.500" fill="#5f8f52"/><path d="M13 71h0M24 71h0M36 71h0M47 71h0" stroke="#a08c66" stroke-width="7" stroke-linecap="round"/></symbol>
+<symbol id="ref" viewBox="0 0 60 84"><rect x="1.500" y="1.500" width="57" height="81" rx="7" fill="#5a4636" stroke="#d8c9a4" stroke-width="3"/><rect x="7" y="9" width="46" height="66" rx="2" fill="#e6d9b8"/><path d="M21 17h18" stroke="#2b2620" stroke-width="4" stroke-linecap="round"/><path d="M17 32h0M17 48h0M17 64h0" stroke="#5c3a3c" stroke-width="11" stroke-linecap="round"/><path d="M28 32h18M28 48h18M28 64h18" stroke="#7d6f56" stroke-width="3" stroke-linecap="round"/></symbol>
+<symbol id="bag" viewBox="0 0 60 84"><path d="M11 24h38l5 48q-24 8-48 0z" fill="#1d2220" stroke="#6f8f7f" stroke-width="2.500"/><path d="M9 24q21 5 42 0M14 24q-9 1-9 10M46 24q9 1 9 10" fill="none" stroke="#6f8f7f" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="50" r="14" fill="none" stroke="#8be0a4" stroke-width="2"/><path d="M30 37l8 23-20-14h24L22 60z" fill="none" stroke="#8be0a4" stroke-width="1.800"/></symbol>
+<symbol id="duo" viewBox="0 0 40 40"><path d="M20 35V22M20 33q-1-9-7-9-5 1-4 5 2 3 4 0M20 33q1-9 7-9 5 1 4 5-2 3-4 0" fill="none" stroke="#f1e8cf" stroke-width="2.600" stroke-linecap="round"/><circle cx="20" cy="14" r="8" fill="#f1e8cf"/></symbol>
+<symbol id="clue" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18.500" fill="#5f8f52" stroke="#d8c9a4" stroke-width="2"/><use href="#duo" width="40" height="40"/><path d="M20 8.500v11M14.500 14h11M16 10l8 8M24 10l-8 8" stroke="#3f6b36" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="doom" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18.500" fill="#96303a" stroke="#d8a49a" stroke-width="2"/><use href="#duo" width="40" height="40"/><path d="M13.500 14q6.500-7 13 0-6.500 7-13 0z" fill="#96303a"/><circle cx="20" cy="14" r="2" fill="#f1e8cf"/></symbol>
+<symbol id="hurt" viewBox="0 0 40 40"><path d="M9 5q11-5 22 0 7 4 6 14-1 15-13 19-10 2-16-7Q2 24 3 15q1-7 6-10z" fill="#d8cbaa"/><path d="M20 34Q8 28 8 19q1-7 7-6l-1-6h4l2 5 3-6h4l-1 7q7 0 6 8-1 9-12 13z" fill="#c4382f"/><path d="M14 20q1-4 5-3M20 29q6-3 7-8" fill="none" stroke="#f1e8cf" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="fear" viewBox="0 0 40 40"><path d="M8 7q12-6 24 0 7 5 6 14-1 9-10 13-5 3-9 0Q5 33 2 22 1 12 8 7z" fill="#d8cbaa"/><path d="M8 22Q5 12 14 10q8-5 15 0 7 3 5 11-1 5-7 5l-3 5h-4l-1-5q-9 1-11-4z" fill="#3458a4"/><path d="M12 17q4-4 7 0t7-1M14 22q5 2 7-1t8 0M20 11v3M28 14l2 2" fill="none" stroke="#e8eefb" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="res" viewBox="0 0 40 40"><path d="M20 1.500l16.500 9v19L20 38.500l-16.500-9v-19z" fill="#6b6457" stroke="#d8cbaa" stroke-width="2" stroke-linejoin="round"/><path d="M20 9l10 5v12l-10 5-10-5V14z" fill="#e6d9b8"/><path d="M10 14l10 5 10-5M20 19v12M13 18v7M17 20v7M23 20v7M27 18v7" fill="none" stroke="#4a4338" stroke-width="1.800"/></symbol>
+<symbol id="t-base" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#d6c9ab" stroke="#8d8068" stroke-width="1.500"/><path d="M20 4l4.700 4.700h6.600v6.600L36 20l-4.700 4.700v6.600h-6.600L20 36l-4.700-4.700H8.700v-6.600L4 20l4.700-4.700V8.700h6.600z" fill="currentColor"/></symbol>
+<symbol id="t-skull" viewBox="0 0 40 40"><use href="#t-base" width="40" height="40" color="#6b2a2e"/><path d="M20 9.500q9 0 9 9 0 4-3 5.500V29H14v-5q-3-1.500-3-5.500 0-9 9-9z" fill="#f1e8cf"/><path d="M16.500 18.500h0M23.500 18.500h0" stroke="#6b2a2e" stroke-width="5" stroke-linecap="round"/><path d="M18 25v4M22 25v4" stroke="#6b2a2e" stroke-width="1.600"/></symbol>
+<symbol id="t-hood" viewBox="0 0 40 40"><use href="#t-base" width="40" height="40" color="#1f4a3a"/><path d="M20 8q9 7 10 21H10Q11 15 20 8z" fill="#f1e8cf"/><path d="M20 15q5 5 4 14h-8q-1-9 4-14z" fill="#1f4a3a"/></symbol>
+<symbol id="t-slab" viewBox="0 0 40 40"><use href="#t-base" width="40" height="40" color="#2b3b62"/><path d="M12 11l7-2 1 9-8 2zM21 9l7 2 1 8-8-1zM12 22l8-2 1 10-7-1zM22 20l7 1-2 8-4 1z" fill="#f1e8cf"/><path d="M15 14l2-.500M23.500 13l2 .500M15.500 25l2-.300" stroke="#2b3b62" stroke-width="1.600" stroke-linecap="round"/></symbol>
+<symbol id="t-fail" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#8f2f34" stroke="#d6a08e" stroke-width="1.500"/><path d="M12 31q12-1 9-10-4-7 1-11 7-3 7 3-1 4-5 2" fill="none" stroke="#f1e8cf" stroke-width="4.500" stroke-linecap="round"/><path d="M12 24q4 0 4-4" fill="none" stroke="#f1e8cf" stroke-width="3" stroke-linecap="round"/></symbol>
+<symbol id="t-star" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#4f9fc4" stroke="#cfe9f5" stroke-width="1.500"/><path d="M20 7l3.800 8.500 9.200 1-6.900 6.200 2 9.100L20 27l-8.100 4.800 2-9.100L7 16.500l9.200-1z" fill="none" stroke="#fff6e3" stroke-width="3" stroke-linejoin="round"/></symbol>
+<symbol id="role" viewBox="0 0 112 76"><rect x="1.500" y="1.500" width="109" height="73" rx="7" fill="#46688a" stroke="#e6d9b8" stroke-width="3"/><path d="M3 34h9V22h11v12M58 38h-8V26h-9" fill="none" stroke="#34506e" stroke-width="6"/><use href="#inv" x="9" y="10" width="42" height="63"/><path d="M9 3h48v9H3V9q0-6 6-6z" fill="#e6d9b8"/><path d="M17 7.500h28" stroke="#2b2620" stroke-width="3" stroke-linecap="round"/><path d="M57 3h46q6 0 6 6v58q0 6-6 6H57z" fill="#2b2620"/><path d="M64.500 11h0M77 11h0M89.500 11h0M102 11h0" stroke="#e6d9b8" stroke-width="10" stroke-linecap="round"/><path d="M60 20h46v50H60z" fill="#e6d9b8"/><path d="M66 28h34M66 36h34M66 44h22" stroke="#7d6f56" stroke-width="2.500" stroke-linecap="round"/><path d="M68.500 54q3-3 5.500 0 2.500-3 5.500 0 2 5-5.500 11-7.500-6-5.500-11z" fill="#c4382f"/><ellipse cx="93" cy="59" rx="7" ry="5.500" fill="#3458a4"/></symbol>
+<symbol id="chief" viewBox="0 0 40 40"><path d="M20 2l18 13.500-6.500 22h-23L2 15.500z" fill="#3f6f9c" stroke="#d8cbaa" stroke-width="3.500" stroke-linejoin="round"/><path d="M16 15L8.500 9.500M24 15l7.500-5.500M20 13V6.500" stroke="#cfe4f5" stroke-width="2" stroke-linecap="round"/><path d="M13.500 15h13l-2.500 6v12h-8V21z" fill="#22303f" stroke="#cfe4f5" stroke-width="1.500" stroke-linejoin="round"/><path d="M20 24v3" stroke="#ffd95c" stroke-width="2.500" stroke-linecap="round"/></symbol>
+<symbol id="asset" viewBox="0 0 60 84"><rect x="1.500" y="1.500" width="57" height="81" rx="7" fill="#4e6f73" stroke="#aebbd6" stroke-width="3"/><use href="#lamp" x="17" y="9" width="27" height="42"/><path d="M4 54q26-8 52 0v21q0 5-5 5H9q-5 0-5-5z" fill="#e6d9b8"/><path d="M15 60h30M11 67h38M11 74h28" stroke="#7d6f56" stroke-width="2.500" stroke-linecap="round"/><circle cx="12" cy="12" r="8" fill="#3458a4" stroke="#e8eefb" stroke-width="2"/><path d="M12 8.500v7" stroke="#e8eefb" stroke-width="2.500" stroke-linecap="round"/></symbol>
+<symbol id="event" viewBox="0 0 60 84"><rect x="1.500" y="1.500" width="57" height="81" rx="7" fill="#5b4a7a" stroke="#aebbd6" stroke-width="3"/><use href="#lens" x="17" y="13" width="34" height="34"/><path d="M4 54q26-8 52 0v21q0 5-5 5H9q-5 0-5-5z" fill="#e6d9b8"/><path d="M15 60h30M11 67h38M11 74h28" stroke="#7d6f56" stroke-width="2.500" stroke-linecap="round"/><circle cx="12" cy="12" r="8" fill="#3458a4" stroke="#e8eefb" stroke-width="2"/><path d="M12 8.500v7" stroke="#e8eefb" stroke-width="2.500" stroke-linecap="round"/></symbol>
+<symbol id="skill" viewBox="0 0 60 84"><rect x="1.500" y="1.500" width="57" height="81" rx="7" fill="#7a4a35" stroke="#aebbd6" stroke-width="3"/><path d="M30 7l5 12 12-5-5 12 12 5-12 4 4 11-11-4-5 9-5-9-11 4 4-11-12-4 12-5-5-12 12 5z" fill="#ffd95c"/><circle cx="30" cy="30" r="7" fill="#fff6e3"/><path d="M4 54q26-8 52 0v21q0 5-5 5H9q-5 0-5-5z" fill="#e6d9b8"/><path d="M15 60h30M11 67h38M11 74h28" stroke="#7d6f56" stroke-width="2.500" stroke-linecap="round"/></symbol>
+<symbol id="weak" viewBox="0 0 60 84"><rect x="1.500" y="1.500" width="57" height="81" rx="7" fill="#22262f" stroke="#aebbd6" stroke-width="3"/><path d="M12 50q-6-14 3-22t2-18M48 50q6-14-3-22t-2-18" fill="none" stroke="#7f9fd0" stroke-width="4" stroke-linecap="round"/><use href="#inv" x="15" y="10" width="30" height="45"/><path d="M4 54q26-8 52 0v21q0 5-5 5H9q-5 0-5-5z" fill="#e6d9b8"/><path d="M15 60h30M11 67h38M11 74h28" stroke="#7d6f56" stroke-width="2.500" stroke-linecap="round"/></symbol>
+<symbol id="guide" viewBox="0 0 60 84"><rect x="1.500" y="1.500" width="57" height="81" rx="7" fill="#3e4f74" stroke="#aebbd6" stroke-width="3"/><rect x="7" y="9" width="46" height="66" rx="2" fill="#e6d9b8"/><path d="M21 17h18" stroke="#2b2620" stroke-width="4" stroke-linecap="round"/><path d="M14 28h32M14 36h24M14 45h32M14 53h24M14 62h32M14 69h20" stroke="#7d6f56" stroke-width="3" stroke-linecap="round"/></symbol>
+<symbol id="d-plot" viewBox="0 0 92 69"><use href="#plot" x="8" y="0" width="84" height="57"/><use href="#plot" x="4" y="6" width="84" height="57"/><use href="#plot" x="0" y="12" width="84" height="57"/></symbol>
+<symbol id="d-goal" viewBox="0 0 92 69"><use href="#goal" x="8" y="0" width="84" height="57"/><use href="#goal" x="4" y="6" width="84" height="57"/><use href="#goal" x="0" y="12" width="84" height="57"/></symbol>
+<symbol id="d-enc" viewBox="0 0 68 96"><use href="#enc" x="8" y="0" width="60" height="84"/><use href="#enc" x="4" y="6" width="60" height="84"/><use href="#enc" x="0" y="12" width="60" height="84"/></symbol>
+<symbol id="per" viewBox="0 0 24 24"><path d="M7.500 7.500Q7.500 1.500 12 2.200q4.500-.700 4.500 5.300 4 .300 5.500 1.500-3.500 2-10 2T2 9q1.500-1.200 5.500-1.500z" fill="currentColor"/><path d="M7.800 12.200q4.200.500 8.400 0-.300 4-4.200 4.800-3.900-.800-4.200-4.800z" fill="currentColor"/><path d="M2.500 22.500q.300-5.500 5.700-6.300L12 20l3.800-3.800q5.400.800 5.700 6.300z" fill="currentColor"/></symbol>
+<symbol id="will" viewBox="0 0 24 24"><path d="M12.500 2Q21 2 21 10q0 4-3 6.500V22H9v-3H7q-2 0-2-2v-2.500l-2.300-1L5 9.500Q5 2 12.500 2z" fill="#8fc0f5"/></symbol>
+<symbol id="lore" viewBox="0 0 24 24"><path d="M6.500 1.500H20.500v14H7q-2.200 0-2.200 2t2.200 2h3v2H6.500Q2.500 21.500 2.500 17.500v-12q0-4 4-4zM16.500 19.500h4v2h-4z" fill="#c9a6ff"/><path d="M11.200 17.300h4v6.200l-2-1.700-2 1.700z" fill="#c9a6ff"/></symbol>
+<symbol id="might" viewBox="0 0 24 24"><g fill="#ff9a8a"><rect x="2.500" y="3.500" width="4.200" height="8" rx="2"/><rect x="7.300" y="2" width="4.200" height="9.500" rx="2"/><rect x="12.100" y="2" width="4.200" height="9.500" rx="2"/><rect x="16.900" y="3.500" width="4.200" height="9" rx="2"/><path d="M2.500 12.300h9q2.300 0 2.300 1.700t-2.300 1.700H8.300v1.200h3.500q3.500 0 3.500-3.600h5.800V15q0 3-3 4.500v3H7v-3q-4.500-2-4.500-5.500z"/></g></symbol>
+<symbol id="swift" viewBox="0 0 24 24"><g fill="#7fdcc4"><path d="M9.500 7h6v5q1.500 3 5 3.500 2.800.500 2.800 3.500H9.500zM9.500 20h13.800v2H9.500z"/><path d="M8.300 9.500Q1 9 .800 1.500q3 4 7.500 4zM8.300 14.500Q3 14.300 2 9.300q2.600 2 6.300 1.800zM8.300 19Q4.800 19 3.800 15q2 1.200 4.500 1.100z"/></g></symbol>
+<symbol id="house" viewBox="186 26 158 140"><g fill="#04130f"><path d="M196 164V92l-10 3 36-42 36 40-10-1v72z"/><path d="M242 164V74l-9 2 29-48 29 48-9-1v89z"/><path d="M280 164v-54h52v54z"/><path d="M270 112l36-26 36 26z"/></g><g fill="#ffd95c"><path d="M212 102h18v22h-18zM254 88q9-13 18 0v20h-18zM302 126h14v16h-14z"/></g></symbol>
+<symbol id="beast" viewBox="112 26 224 220"><g fill="none" stroke="#04130f" stroke-linecap="round"><path d="M176 214Q120 190 128 130q4-34 34-30 22 6 12 24-10 10-18 0" stroke-width="17"/><path d="M270 214q58-20 52-84-4-36-34-32-22 6-12 24 10 8 17 0" stroke-width="17"/><path d="M200 214q-22-90-44-132-14-28 6-42M248 214q18-90 46-130 18-26 0-46" stroke-width="13"/></g><path d="M160 246q-4-84 18-130 14-46 44-46t44 46q24 46 20 130z" fill="#04130f"/><g fill="#ff9a82"><path d="M192 122q14-12 24 4-14 8-24-4zM252 122q-14-12-24 4 14 8 24-4z"/><circle cx="222" cy="104" r="5"/></g><path d="M206 150q16 9 32 0M202 162q20 10 40 0" fill="none" stroke="#1b464e" stroke-width="4" stroke-linecap="round"/></symbol>
+<symbol id="lens" viewBox="26 26 62 62"><path d="M66 66l16 16" stroke="#8a5a3c" stroke-width="9" stroke-linecap="round"/><circle cx="50" cy="50" r="21" fill="#dff1ee" stroke="#ffd95c" stroke-width="5"/></symbol>
+<symbol id="lamp" viewBox="96 182 24 38"><path d="M101 192q7-14 14 0" fill="none" stroke="#d8c9a4" stroke-width="3"/><path d="M99 193h18v24H99z" fill="#ffd95c" stroke="#2b2620" stroke-width="3"/></symbol>
+<symbol id="kit" viewBox="4 28 84 60"><path d="M35 44v-6q0-6 6-6h10q6 0 6 6v6" fill="none" stroke="#3b2a22" stroke-width="5"/><rect x="6" y="42" width="80" height="44" rx="7" fill="#8a5a3c"/><path d="M6 58h80" stroke="#4d382d" stroke-width="4"/><path d="M20 51h10v15H20zM62 51h10v15H62z" fill="#ffd95c"/></symbol>
+<symbol id="file" viewBox="6 7 73 78"><path d="M8 14q0-5 5-5h20l7 8h32q5 0 5 5v56q0 5-5 5H13q-5 0-5-5z" fill="#c08a4a"/><path d="M16 23h53v48H16z" fill="#fff6e3"/><path d="M23 32h20M23 41h12M23 50h10M23 59h14" stroke="#7d6f56" stroke-width="3" stroke-linecap="round"/></symbol>
+<symbol id="memo" viewBox="11 13 24 32"><path d="M12 14h22v30H12z" fill="#fff6e3"/><path d="M16 23h13M17 30h13" stroke="#7d6f56" stroke-width="3" stroke-linecap="round"/></symbol>
+</defs></svg>
+<div class="app">
+<header><svg viewBox="0 0 200 52" aria-hidden="true"><circle cx="128" cy="24" r="17" fill="#ffd95c"/><use href="#house" x="50" y="4" width="55" height="48.7"/></svg>
+<h1>아컴호러 도우미</h1><a class="home" href="../../" aria-label="게임 목록으로"><span>목록</span></a></header>
+<nav aria-label="메뉴"><button data-t="intro">소개</button><button data-t="study">규칙</button><button data-t="quiz">퀴즈</button><button data-t="play">진행</button><button data-t="gather">회합</button><button data-t="judge">판단</button><button data-t="deck">로랜드</button></nav>
+<main>
+<div class="view" id="v-page"><div class="chap" aria-label="차례"></div><div class="sub" aria-label="작은 차례" hidden></div><div id="dots" aria-hidden="true"></div><div class="stage"><section class="panel" aria-live="polite"></section></div><div class="pager"><button id="prev">이전</button><span id="count"></span><button id="next">다음</button></div></div>
+<div class="view" id="v-play" hidden><div id="phases" aria-label="지금 단계"></div><section class="panel" aria-live="polite"></section><div class="pager"><button id="pprev">이전</button><span id="pcount"></span><button id="pnext">다음</button></div></div>
+<div class="view" id="v-gather" hidden><div class="chap" id="gtabs"></div><section class="panel" aria-live="polite"></section></div>
+<div class="view" id="v-deck" hidden><div class="chap" id="types"></div><div class="deck"></div><section class="info" aria-live="polite"></section></div>
+<div class="view" id="v-judge" hidden><div id="ask"></div>
+<section id="out" aria-live="polite"><h2></h2><div class="cost"></div><p id="note"></p><p id="src"></p></section></div>
+</main>
+<footer>팬이 만든 비공식 도우미예요. 설명이 규칙서와 다르면 규칙서를 따르세요.</footer>
+</div>
+<script>
+const ic=(id,turn)=>`<svg aria-hidden="true"${turn?' style="transform:rotate(90deg)"':''}><use href="#${id}"/></svg>`;
+// 고를 것: [값, 이름, 그림]
+const PLACE=[['hand','손에 든 카드'],['play','내 앞에 놓인 카드']];
+const KIND={hand:[['asset','자산'],['event','이벤트'],['skill','능력'],['weak','약점']],
+ play:[['act','행동',ic('act')],['free','자유',ic('free')],['react','반응',ic('react')],['force','강제'],['none','없음']]};
+const MORE={asset:[['slow','신속 없음'],['fast','신속 있음']],
+ event:[['slow','신속 없음'],['turn','신속<br>내 차례에만'],['when','신속<br>~할 때, ~한 후'],['fast','신속<br>시점 없음']],
+ act:[['fight','전투, 회피,<br>협상, 후퇴'],['other','그 밖의 기능']]};
+const MEAN={skill:'능력 테스트에 보태는 카드',weak:'뽑으면 바로 처리하는 카드',free:'행동을 쓰지 않는 기능',react:'정해진 일이 생기면 쓰는 기능',force:'정해진 때에 꼭 처리하는 기능',none:'놓여 있는 동안 늘 적용되는 기능'};
+const TIME=[['turn','내 차례'],['test','능력 테스트 중'],['etc','그 밖의 때']];
+const FOE=[['no','없음'],['ready','준비 상태',ic('foe')],['tired','소진 상태',ic('foe',1)]];
+const S={place:'hand',kind:'asset',more:'slow',time:'turn',foe:'no'};
+
+// 판단 규칙. 답마다 근거가 된 쪽을 적는다
+const ADD='왼쪽 아이콘이 테스트하는 능력과 맞으면, 혼돈 토큰을 뽑기 전에 보탤 수 있어요. 테스트가 끝나면 버려요.';
+const WINDOW='조우 카드를 뽑은 뒤, 조사 단계를 시작할 때, 적의 공격 앞뒤, 정리 단계를 시작할 때 쓸 수 있어요.';
+function judge({place,kind,more,time,foe}){
+ const r=(v,title,note,src,act,res,hit)=>({v,title,note,src,act,res,hit}),none='안 받음';
+ const paid='적힌 만큼',hit=foe==='ready'?'받음':none;
+ if(place==='hand'){
+  if(kind==='weak')return r('c','고르지 않고 바로 처리해요','적이나 음모면 조우 카드처럼 처리해요. 자산, 이벤트, 능력이면 폭로를 처리한 뒤 손에 두고 보통 카드처럼 써요.','참조 안내서 11, 18쪽');
+  if(kind==='skill')return time==='test'?r('o','보탤 수 있어요',ADD,'참조 안내서 26쪽','안 씀','안 냄',none)
+   :r('x','지금은 못 써요','능력 카드는 내려놓을 수 없어요. 능력 테스트를 할 때 손에서 보태요.','참조 안내서 19쪽');
+  const stay=kind==='asset'?'내 앞에 계속 놓아둬요. 슬롯이 모자라면 같은 슬롯의 자산을 버려요.':'효과를 처리한 뒤 버려요. 아무 변화도 없을 효과라면 낼 수 없어요.';
+  const stayAt=kind==='asset'?'10, 18쪽':'12, 18쪽';
+  if(more==='slow'){
+   if(time==='turn')return r('o','쓸 수 있어요',(hit==='받음'?'<b>먼저 공격을 받고</b> 나서 카드를 처리해요. ':'')+stay,'참조 안내서 '+stayAt,'1번',paid,hit);
+   if(time==='test')return r('c','보태기만 할 수 있어요',ADD,'참조 안내서 26쪽','안 씀','안 냄',none);
+   return r('x','지금은 못 써요','내 차례에 행동 1번을 써서 내는 카드예요.','참조 안내서 '+(kind==='asset'?'19쪽':'12쪽'));
+  }
+  if(more==='when')return r('c','그 일이 생겼다면 쓸 수 있어요','카드에 적힌 일이 방금 일어났는지 보세요. 내 차례가 아니어도 돼요. '+(time==='test'?'아이콘이 맞으면 테스트에 보태도 돼요.':'효과를 처리한 뒤 버려요.'),'참조 안내서 10, 12쪽','안 씀',paid,none);
+  if(kind==='event'&&more==='fast'){
+   if(time==='etc')return r('c','정해진 틈에 쓸 수 있어요',WINDOW,'참조 안내서 19, 23쪽','안 씀',paid,none);
+   return r('o','쓸 수 있어요',time==='test'?'혼돈 토큰을 뽑기 전에 내요. 내는 대신 아이콘이 맞으면 테스트에 보태도 돼요.':'행동과 행동 사이에 내요. '+stay,'참조 안내서 '+(time==='test'?'19, 26쪽':'12, 19쪽'),'안 씀',paid,none);
+  }
+  if(time==='turn')return r('o','쓸 수 있어요','행동과 행동 사이에 내요. '+stay,'참조 안내서 10쪽','안 씀',paid,none);
+  if(time==='test')return r('c','내 차례의 테스트면 쓸 수 있어요','혼돈 토큰을 뽑기 전에 내요. 내는 대신 아이콘이 맞으면 테스트에 보태도 돼요.','참조 안내서 10, 26쪽','안 씀',paid,none);
+  return r('x','지금은 못 써요','행동은 안 쓰지만 내 차례에만 낼 수 있어요.','참조 안내서 10쪽');
+ }
+ const cost='적힌 비용';
+ if(kind==='act'){
+  if(time!=='turn')return r('x','지금은 못 써요','내 차례에 행동을 써서 쓰는 기능이에요.','참조 안내서 4쪽');
+  const safe=more==='fight';
+  return r('o','쓸 수 있어요',(safe?'이 네 가지는 적과 교전 중이어도 틈새 공격을 받지 않아요. ':hit==='받음'?'<b>먼저 공격을 받고</b> 나서 기능을 처리해요. ':'')+'적힌 비용을 모두 낼 수 있어야 해요.','참조 안내서 4, 18쪽','기호마다 1번',cost,safe?none:hit);
+ }
+ if(kind==='free')return time==='etc'?r('c','정해진 틈에 쓸 수 있어요',WINDOW,'참조 안내서 4, 23쪽','안 씀',cost,none)
+  :r('o','쓸 수 있어요',time==='test'?'혼돈 토큰을 뽑기 전에 써요. 적힌 비용을 모두 낼 수 있어야 해요.':'행동과 행동 사이에 써요. 아무 변화도 없을 기능은 쓸 수 없어요.','참조 안내서 4, '+(time==='test'?'26쪽':'23쪽'),'안 씀',cost,none);
+ if(kind==='react')return r('c','그 일이 생겼다면 쓸 수 있어요','내 차례가 아니어도 돼요. 그 일이 생길 때마다 한 번씩 쓰고, 원하지 않으면 안 써도 돼요.','참조 안내서 4쪽','안 씀',cost,none);
+ if(kind==='force')return r('c','그때가 되면 꼭 처리해요','쓸지 말지 고를 수 없어요. 반응 기능과 겹치면 강제를 먼저 처리해요.','참조 안내서 4쪽','안 씀','안 냄',none);
+ return r('o','늘 적용되고 있어요','따로 쓸 필요가 없어요. “~하는 동안”처럼 조건이 적혀 있으면 그때만 적용돼요.','참조 안내서 3쪽','안 씀','안 냄',none);
+}
+
+const $=q=>document.querySelector(q);
+function draw(){
+ const more=MORE[S.kind];
+ const row=(key,title,list)=>`<fieldset><legend>${title}</legend><div class="row">${list?list.map(([v,name,pic=''])=>`<button data-k="${key}" data-v="${v}" aria-pressed="${S[key]===v}">${pic}<span>${name}</span></button>`).join(''):`<p>${MEAN[S.kind]}</p>`}</div></fieldset>`;
+ $('#ask').innerHTML=row('place','어떤 카드인가요?',PLACE)+row('kind',S.place==='hand'?'카드에 적힌 종류':'쓰려는 문장 앞의 기호나 글자',KIND[S.place])
+  +row('more',S.place==='hand'?(more?'글 상자에 “신속”이 있나요?':'이 카드는'):(more?'기호 뒤에 적힌 굵은 글씨':'이 기능은'),more)+row('time','지금은 언제인가요?',TIME)+row('foe','나와 교전 중인 적',FOE);
+ const a=judge(S),box=$('#out');box.className=a.v;
+ box.querySelector('h2').innerHTML=ic(a.v)+a.title;
+ box.querySelector('.cost').hidden=!a.act;
+ box.querySelector('.cost').innerHTML=a.act?`<div>행동<b>${a.act}</b></div><div>자원·비용<b>${a.res}</b></div><div${a.hit==='받음'?' class="bad"':''}>틈새 공격<b>${a.hit}</b></div>`:'';
+ $('#note').innerHTML=a.note;$('#src').textContent=a.src;
+}
+$('#ask').onclick=e=>{const b=e.target.closest('button');if(!b)return;const {k,v}=b.dataset;S[k]=v;
+ if(k==='place')S.kind=KIND[v][0][0];if(k==='place'||k==='kind')S.more=MORE[S.kind]?.[0][0];
+ draw();$(`[data-k="${k}"][data-v="${v}"]`).focus({preventScroll:true})};
+draw();
+// 배치도: 규칙서 10쪽처럼 두 사람이 마주 앉은 자리. 기준 그림만 쓰고, 누르면 화면 가득 열려 확대해 볼 수 있다
+const MAPW=1000,MAPH=1080,MAP=(()=>{
+ const T=(x,y,t,s=30,o='')=>`<text x="${x}" y="${y}" font-size="${s}"${o}>${t}</text>`,U=(i,x,y,w,h,o='')=>`<use href="#${i}" x="${x}" y="${y}" width="${w}" height="${h}"${o}/>`;
+ const N=(n,x,y)=>`<circle cx="${x}" cy="${y}" r="27" fill="#ffd95a" stroke="#0a2024" stroke-width="5"/>`+T(x,y+12,n,34,' font-weight="700" fill="#20180a"');
+ const D=(x,y,w,h,c='#7fa3a5')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="${c}22" stroke="${c}" stroke-width="4" stroke-dasharray="12 9"/>`,Z=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="26" fill="#0a2024"/>`;
+ const turn=(i,cx,cy,w,h,a)=>U(i,cx-w/2,cy-h/2,w,h,` transform="rotate(${a} ${cx} ${cy})"`),Y=' fill="#ffd95a" font-weight="700"';
+ const five=(x,y)=>[[16,0],[50,0],[0,38],[33,38],[66,38]].map(([a,b])=>U('res',x+a,y+b,40,40)).join('');
+ // 자리 하나의 내용. x는 자리의 왼쪽 끝, 오른쪽 사람은 규칙서처럼 위아래가 뒤집힌다
+ const seat1=Z(5,325,245,750)+T(127,366,'조사자 1',36,Y)+T(127,400,'플레이 영역',28)+D(37,418,180,84)+T(127,470,'버린 카드')+turn('mine',127,574,84,118,90)+T(127,652,'조사자 덱')
+  +turn('role',72,752,168,114,90)+U('chief',150,672,72,72)+five(134,764)+T(75,868,'조사자')+T(75,900,'카드')+T(206,884,'자원')+D(37,918,180,134)+T(127,995,'자산');
+ const seat2=Z(750,325,245,750)+T(873,366,'조사자 2',36,Y)+T(873,400,'플레이 영역',28)+D(783,418,180,134)+T(873,495,'자산')
+  +turn('role',928,646,168,114,-90)+five(759,618)+T(925,764,'조사자')+T(925,796,'카드')+T(812,732,'자원')+turn('mine',873,862,84,118,90)+T(873,940,'조사자 덱')+D(783,960,180,92)+T(873,1016,'버린 카드');
+ const threat=x=>D(x,325,96,750,'#ff9a8a')+T(x+48,690,'위협')+T(x+48,726,'영역');
+ return `<svg viewBox="0 0 ${MAPW} ${MAPH}" role="img" aria-label="두 사람 배치도. 위쪽은 조우 영역으로 왼쪽부터 버린 조우 카드 자리, 조우 덱, 시나리오 참조 카드, 주요사건 덱, 주요목적 덱, 치워 둔 카드. 가운데는 시작 장소와 양옆의 인물 카드, 그 아래 토큰 저장소. 왼쪽과 오른쪽은 두 조사자의 플레이 영역이고 그 안쪽이 위협 영역"><g text-anchor="middle" fill="#fff6e3">`
+ +Z(5,5,990,309)+T(500,40,'조우 영역',30,Y)
+ +D(28,82,108,150)+U('d-enc',158,74,117,165)+U('ref',303,81,108,151)+U('d-plot',432,80,202,151)+U('d-goal',640,80,202,151)+U('hid',864,81,108,151)
+ +T(82,266,'버린')+T(82,299,'카드')+T(214,266,'조우 덱')+T(357,266,'시나리오')+T(357,299,'참조 카드')+T(530,266,'주요사건 덱')+T(738,266,'주요목적 덱')+T(918,266,'치워 둔')+T(918,299,'카드')
+ +N(13,162,80)+N(11,307,84)+N(9,446,78)+N(10,656,78)+N(12,868,84)
+ +seat1+threat(262)+threat(642)+seat2
+ +turn('mini',408,425,64,90,-14)+turn('mini',592,425,64,90,14)+U('hid',447,345,106,148.4)+T(500,530,'시작 장소')+T(500,566,'양옆은 인물 카드',26)+N(12,452,350)+N(15,394,376)
+ +U('fear',384,596,104,104)+U('hurt',512,596,104,104)+U('doom',400,712,96,96)+U('clue',374,712,96,96)+U('res',512,708,104,104)+T(500,848,'토큰 저장소')+N(4,384,606)
+ +T(500,916,'위협 영역에는',28)+T(500,952,'교전 중인 적, 저주,',28)+T(500,988,'부상 등을 놓기',28)
+ +N(3,222,680)+N(2,66,524)+N(1,30,676)+N(6,152,874)+`</g></svg>`})();
+const mapPage=()=>`<h2>배치도</h2><button class="map" data-map aria-label="배치도 크게 보기">${MAP}</button><p class="from">누르면 확대 · 숫자는 준비 순서 · 규칙서 10쪽</p>`;
+// 크게 보기: 그림 자체를 늘리지 않고 보여 줄 범위(viewBox)만 바꾸므로 아무리 키워도 선이 또렷하다
+const mapView=(()=>{
+ const box=document.createElement('div');box.className='mapv';box.hidden=true;box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','배치도 크게 보기');
+ box.innerHTML=MAP+`<p>두 손가락으로 벌려 확대, 끌어서 이동</p><div><button data-m="out" aria-label="작게">−</button><button data-m="in" aria-label="크게">+</button><button data-m="close">닫기</button></div>`;document.body.append(box);
+ const svg=box.firstElementChild,MAX=6;let k=1,cx=MAPW/2,cy=MAPH/2,pts=new Map(),from=null,tap=0,moved=false,back=null;
+ const size=()=>{const W=box.clientWidth,H=box.clientHeight,u=Math.max((MAPW+20)/W,(MAPH+20)/H)/k;return{W,H,u}}; // u: 화면 1칸에 담기는 그림 길이
+ const draw=()=>{const {W,H,u}=size(),hold=(c,len,all)=>len>=all?all/2:Math.max(len/2-10,Math.min(all+10-len/2,c));cx=hold(cx,W*u,MAPW);cy=hold(cy,H*u,MAPH);svg.nextElementSibling.hidden=k>1.05;svg.setAttribute('viewBox',[cx-W*u/2,cy-H*u/2,W*u,H*u].join(' '))};
+ const zoom=(n,x,y)=>{const a=size(),px=cx+(x-a.W/2)*a.u,py=cy+(y-a.H/2)*a.u;k=Math.max(1,Math.min(MAX,n));const b=size();cx=px-(x-b.W/2)*b.u;cy=py-(y-b.H/2)*b.u;draw()};
+ const mid=()=>{const p=[...pts.values()],n=p.length;return{x:p.reduce((s,a)=>s+a.x,0)/n,y:p.reduce((s,a)=>s+a.y,0)/n,d:n>1?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0}};
+ const hide=()=>{if(box.hidden)return;box.hidden=true;pts.clear();if(back){back.focus?.();back=null}};
+ const close=()=>{if(!box.hidden)history.back()};
+ svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);if(!pts.size)moved=false;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size>1)moved=true;from=mid()});
+ svg.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const m=mid(),{u}=size();if(Math.hypot(m.x-from.x,m.y-from.y)<6&&!moved)return;moved=true;cx-=(m.x-from.x)*u;cy-=(m.y-from.y)*u;if(m.d&&from.d)zoom(k*m.d/from.d,m.x,m.y);else draw();from=m});
+ const up=e=>{if(!pts.delete(e.pointerId))return;if(pts.size){from=mid();return}if(moved||e.type==='pointercancel'){tap=0;return}if(e.timeStamp-tap<350){zoom(k>1.05?1:2.6,e.clientX,e.clientY);tap=0}else tap=e.timeStamp};
+ svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+ box.addEventListener('wheel',e=>{e.preventDefault();zoom(k*Math.exp(-e.deltaY/500),e.clientX,e.clientY)},{passive:false});
+ box.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});box.addEventListener('gesturestart',e=>e.preventDefault());
+ box.addEventListener('click',e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(m==='close')close();else if(m)zoom(k*(m==='in'?1.6:1/1.6),box.clientWidth/2,box.clientHeight/2)});
+ addEventListener('keydown',e=>{if(e.key==='Escape')close()});addEventListener('popstate',hide);addEventListener('resize',()=>{if(!box.hidden)draw()});
+ return el=>{if(!box.hidden)return;back=el;box.hidden=false;k=1;cx=MAPW/2;cy=MAPH/2;history.pushState({map:1},'');draw();box.querySelector('[data-m=close]').focus({preventScroll:true})}})();
+document.addEventListener('click',e=>{const b=e.target.closest('[data-map]');if(b)mapView(b)});
+
+// ── 소개·규칙·퀴즈 ── 한 쪽에 한 가지. ch가 같은 쪽은 위 차례에서 한 묶음이고, sub는 묶음 안의 작은 차례다
+const use=(id,x,y,w,h=w,more='')=>`<use href="#${id}" x="${x}" y="${y}" width="${w}" height="${h}" ${more}/>`;
+const st=(n,t,k='')=>`<div class="st ${k}"><i>${n}</i><p>${t}</p></div>`;
+const from=t=>`<p class="from">${t}</p>`;
+const NIGHT='<path d="M0 0h360v246H0z" fill="#0b2a31"/><circle cx="300" cy="54" r="32" fill="#ffd95c"/><path d="M20 26h0M70 52h0M124 20h0M222 30h0M342 96h0M250 84h0" stroke="#fff6e3" stroke-width="3" stroke-linecap="round"/><path d="M0 204q90-26 180-10t180-8v60H0z" fill="#081f24"/>';
+// 흐름: 같은 네 단계를 이야기(그림 왼쪽)와 게임(그림 오른쪽)으로 보여 준다. 모양은 스페이스 크루의 흐름과 같다
+const cap=t=>`<text x="46" y="106" text-anchor="middle" font-size="15.5" font-weight="700" fill="#ffd95c">${t}</text>`;
+const FLOW=[[
+['조사 비품 준비',`<g transform="translate(20 -21) scale(.9) rotate(18 50 50)">${use('lens',26,26,62,62)}</g><g transform="rotate(-10 23 29)">${use('memo',11,13,24,32)}</g>${use('kit',4,28,84,60)}`],
+['현장 도착과 사건 발생',`<circle cx="62" cy="28" r="24" fill="#ffd95c"/><g transform="translate(-99 -6) scale(.55)">${use('house',186,26,158,140)}</g><path d="M0 84q46-9 92 0v4q0 4-4 4H4q-4 0-4-4z" fill="#081f24"/>${use('inv',0,46,31,46)}`],
+['현장 조사와 괴물의 습격',`<circle cx="46" cy="44" r="42" fill="#3b7a80"/><g transform="translate(-47 -8) scale(.42)">${use('beast',112,26,224,220)}</g>${use('clue',0,62,28)}`],
+['사건의 진실 규명?',`${use('file',6,7,73,78)}<g transform="translate(6 6) scale(.95)">${use('lens',26,26,62,62)}<text x="50" y="61" text-anchor="middle" font-size="32" font-weight="700" fill="#a83244">?</text></g>`]
+],[
+['게임 준비','','조사자 선택 및 자원 획득',`<g transform="rotate(-10 28 60)">${use('mine',13,6,36,50)}</g><g transform="rotate(10 64 60)">${use('mine',43,6,36,50)}</g>${use('role',9,34,74,50.2)}${use('res',0,64,28)}${use('res',64,64,28)}`],
+['주요사건 공개','시나리오 시작','캠페인 안내서로 사건 파악',`${use('d-plot',0,18,92,69)}${cap('주요사건 덱')}`],
+['단서 찾기와 적 대응','라운드 반복','신화 → 조사 → 적 → 정리 단계',`<g transform="rotate(-7 26 46)">${use('loc',5,10,43,60)}</g><g transform="rotate(7 66 46)">${use('foe',44,10,43,60)}</g>${use('clue',30,56,32)}${cap('장소·적')}`],
+['주요목적 달성','','결말을 읽고 다음 이야기로',`${use('d-goal',0,18,92,69)}${cap('주요목적 덱')}`]
+]];
+const flowHtml=()=>{const v=at.flow;return `<div class="hd"><h2>게임 흐름</h2><div class="sw">${['이야기','게임'].map((t,i)=>`<button data-flow="${i}" aria-pressed="${v===i}">${t}</button>`).join('')}</div></div><div class="step ${v?'real':'tale'}">`+
+ FLOW[v].map(([h,tag,sub,pic],i)=>v?`<div><div><h3><i>${i+1}단계</i>${tag?`<small>${tag}</small>`:''}<span>${h}</span></h3><p>${sub}</p></div><svg class="${pic.includes('<text')?'cap':''}" viewBox="0 0 92 ${pic.includes('<text')?110:92}" aria-hidden="true">${pic}</svg></div>`:`<div><svg viewBox="0 0 92 92" aria-hidden="true">${tag}</svg><h3><i>${i+1}단계</i><span>${h}</span></h3></div>`).join('')+'</div>'};
+// 구성품: 개수와 이름은 규칙서 3쪽. 첫 화면은 스페이스 크루의 구성품 화면과 자리·크기가 같다
+const kitHead=v=>`<div class="hd"><h2>구성품</h2><div class="sw">${['기본','카드'].map((t,i)=>`<button data-go="${i}" aria-pressed="${v===i}">${t}</button>`).join('')}</div></div>`;
+const kit=(pic,name,count,what)=>`<div><svg viewBox="0 0 92 70" aria-hidden="true">${pic}</svg><h3>${name}</h3>${count?`<b>${count}</b>`:''}<p>${what}</p></div>`;
+const up=id=>use(id,22,1,48,68),wide=id=>use(id,2,4,88,60),token=id=>use(id,17,6,58);
+const KIT=[kitHead(0)+'<div class="kitl">'+[
+kit(use('doom',42,4,46)+use('clue',4,14,50),'단서·파멸','57개','시나리오 진행도'),
+kit(wide('role'),'조사자 카드','5장','내 능력치 확인'),kit(up('mini'),'인물 카드','5장','위치와 차례 표시'),
+kit(token('hurt'),'피해 토큰','40개','체력 감소 표시'),kit(token('fear'),'공포 토큰','27개','정신력 감소 표시'),kit(token('res'),'자원 토큰','61개','카드 사용 비용'),
+kit(use('t-slab',44,14,46)+use('t-base',2,8,54,54,'color="#2b2620"')+'<text x="29" y="43" text-anchor="middle" font-size="22" font-weight="700" fill="#f1e8cf">−1</text>','혼돈 토큰','44개','테스트 보정값'),
+kit(use('bag',15,-12,62,87),'혼돈 주머니','1개','무작위로 뽑기'),
+kit(token('chief'),'대표 조사자','1개','최종 결정자 표시')].join('')+'</div>',
+kitHead(1)+'<div class="kitc"><h3>플레이어 카드<b>245장</b></h3><div>'+[
+kit(up('guide'),'플레이어 참조','','라운드 순서 확인'),kit(up('asset'),'자산','','놓고 계속 사용'),kit(up('skill'),'능력','','테스트 능력값 증가'),kit(up('event'),'이벤트','','한 번 효과 발동'),kit(up('weak'),'약점','','나에게 불리한 효과')].join('')+
+'</div><h3>시나리오 카드<b>111장</b></h3><div>'+[
+kit(wide('plot'),'주요사건','','어둠의 진행 표시'),kit(wide('goal'),'주요목적','','조사자의 진행 표시'),kit(up('ref'),'시나리오 참조','','그림 토큰 효과 확인'),kit(use('hid',10,1,48,68)+use('loc',36,1,48,68),'장소','','이동과 단서 조사'),kit(up('foe'),'적','','조사자 공격'),kit(up('trick'),'음모','','조사자 방해')].join('')+'</div></div>'];
+const PAGES={
+intro:[
+{ch:'1. 개요',html:`<h2>함께 미스터리를 푸는 게임</h2><svg class="pic" viewBox="0 0 360 246" role="img" aria-label="밤안개 낀 저택 앞에 중절모를 쓴 조사자가 서 있는 그림">${NIGHT}<g transform="translate(-62 21) scale(1.2)">${use('house',186,26,158,140)}</g>${use('inv',34,58,118,177)}<path d="M-10 230q24-12 48 0t48 0 48 0 48 0 48 0 48 0 48 0 48 0v20H-10z" fill="#5f8f92" opacity=".6"/></svg>
+<p class="lead">아컴호러는 이야기가 이어지는<br><b>‘협력 캠페인 카드게임(LCG)’</b>입니다.</p><p class="lead"><b>조사자</b>가 되어 나만의 덱으로 단서를 찾고,<br>우리의 선택이 <b>다음 이야기</b>를 바꿉니다.</p>
+<div class="facts"><div>게임 연령<b>만 14세 이상</b></div><div>게임 인원<b>1~4명</b></div><div>게임 시간<b>1~2시간</b></div></div>`},
+{ch:'2. 배경',html:`<h2>광기에 사로잡히기 전에</h2><svg class="pic" viewBox="0 0 360 246" role="img" aria-label="등불을 든 조사자 앞에 거대한 괴물의 그림자가 솟아오른 그림"><path d="M0 0h360v246H0z" fill="#0b2a31"/><circle cx="222" cy="96" r="104" fill="#1b464e"/><circle cx="222" cy="96" r="74" fill="#2a5c63"/>
+${use('beast',112,26,224,220)}
+<path d="M0 212q90-20 180-8t180-6v48H0z" fill="#081f24"/><circle cx="108" cy="198" r="58" fill="#ffd95c" opacity=".14"/><circle cx="108" cy="198" r="34" fill="#ffd95c" opacity=".2"/>${use('inv',16,104,86,129)}<path d="M78 188L103 181" stroke="#8a5a3c" stroke-width="14" stroke-linecap="round"/><circle cx="108" cy="181" r="6.5" fill="#f3c9a0"/>${use('lamp',96,182,24,38)}<path d="M-10 236q24-12 48 0t48 0 48 0 48 0 48 0 48 0 48 0 48 0v20H-10z" fill="#5f8f92" opacity=".6"/></svg>
+<p class="lead">한 팀이 된 조사자들이 불가사의한<br><b>사건과 음모</b>를 파헤칩니다.</p><p class="lead">위험한 장소에서 <b>괴물</b>과 싸우거나 도망치고,<br>경험을 쌓아 점점 강해집니다.</p><p class="lead ask">하지만 깊이 들어설수록 흔들리는 이성,<br>과연 제정신으로 살아남을 수 있을까요?</p>`},
+{ch:'3. 흐름',flow:1}],
+study:[
+{ch:'1. 구성',kit:1,html:KIT[0]},{ch:'1. 구성',kit:1,html:KIT[1]},
+// 개념: 규칙서 4~5쪽 '핵심 개념'을 짧게 풀었다
+{ch:'2. 개념',sub:'승패',html:`<h2>단서를 모으는 것이 주요 목적</h2>
+<div class="box"><em>시나리오 덱</em><div class="two"><div class="k4"><svg class="wide" viewBox="0 0 112 76">${use('goal',0,0,112,76)+use('clue',64,30,46)}</svg><b>주요목적 덱</b>조사자의 진행도<br>단서 토큰을 모아 쓰면<br>다음 카드로 진행</div><div class="k3"><svg class="wide" viewBox="0 0 112 76">${use('plot',0,0,112,76)+use('doom',2,30,46)}</svg><b>주요사건 덱</b>어둠의 진행도<br>파멸 토큰이 다 쌓이면<br>다음 카드로 진행</div></div></div>
+${st('승','주요목적을 진행하면<br><b>대부분 좋은 결말</b>','k4')}${st('패','주요사건이 진행되거나 모두 탈락하면<br><b>대부분 나쁜 결말</b>','k3')}${st('!','시나리오 카드에 <b>결말 번호</b>가 있으면<br>캠페인 안내서에서 같은 번호의 결말 확인')}
+${from('규칙서 4쪽')}`},
+{ch:'2. 개념',sub:'장소',html:`<h2>단서를 찾아 방문하는 장소</h2>
+<div class="two"><div class="k2">장소 카드가<br>플레이 영역에 들어올 때<svg class="card" viewBox="0 0 60 84"><use href="#hid"/></svg><b>미공개 표시</b>(열쇠구멍 문양)</div><div class="k4">조사자가<br>처음 들어갈 때<svg class="card" viewBox="0 0 60 84"><use href="#loc"/></svg><b>공개 표시</b>(단서값 숫자)</div></div>
+${st(1,'<b>장소 공개 후 단서 놓기</b><br>장소에 적힌 단서값만큼 장소 카드에 올려놓기')}${st(2,'<b>단서값 계산</b><span class="per"><svg viewBox="0 0 24 24" role="img" aria-label="모자 쓴 사람 기호"><use href="#per"/></svg>= 조사자당</span>게임을 시작한 조사자 수만큼 곱하기<br>예: 2<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#per"/></svg>라면 혼자 2개, 둘이 4개')}
+${from('규칙서 4, 5쪽')}`},
+{ch:'2. 개념',sub:'위험',html:`<h2>단서 수집을 방해하는 카드</h2>
+<div class="box k1"><em>시나리오 덱</em><div class="top"><svg viewBox="0 0 68 96"><use href="#d-enc"/></svg><p><b>조우 덱</b><br>위험과 괴물이 담긴 덱<br>대부분 적 카드와 음모 카드로 구성</p></div>
+<div class="two"><div class="k3"><svg class="card" viewBox="0 0 60 84"><use href="#foe"/></svg><b>적 카드</b>나와 교전하고<br>공격하는 괴물</div><div class="k2"><svg class="card" viewBox="0 0 60 84"><use href="#trick"/></svg><b>음모 카드</b>위험, 광기 같은<br>나쁜 일</div></div></div>
+<div class="fo" style="--k:#8fc0f5"><svg viewBox="0 0 60 84"><use href="#weak"/></svg><p><b>약점 카드</b>조우 덱이 아닌 <u>내 덱</u>에 섞인 카드<br>뽑는 즉시 “폭로” 기능 처리</p></div>
+${from('규칙서 4, 5쪽')}`},
+{ch:'2. 개념',sub:'능력',html:`<div><h2>단서 수집에 필요한 능력 테스트</h2><p class="underh">단서 수집, 전투, 회피 등 여러 상황의 결과를 결정</p></div>
+<div class="sum four"><p><b style="color:var(--lamp)">조사자 ‘로랜드 뱅크스’의 능력값</b></p><svg class="zoom" viewBox="0 0 340 66" role="img" aria-label="조사자 카드 위쪽의 능력값: 의지 3, 지식 3, 힘 4, 민첩 2"><use href="#role" x="0" y="0" width="96" height="65.140"/><path d="M95.500 4L120 10V56L95.500 16z" fill="#ffd95a" opacity=".3"/><rect x="48.500" y="3" width="47" height="13.500" rx="5" fill="none" stroke="#ffd95a" stroke-width="2"/><rect x="119" y="2" width="219" height="62" rx="12" fill="#1b444b" stroke="#ffd95a" stroke-width="2"/><g text-anchor="middle"><text x="136.5" y="31" font-size="23" font-weight="700" fill="#fff6e3">3</text><use href="#will" x="145.5" y="12" width="21" height="21"/><text x="148.5" y="52" font-size="14" fill="#fff6e3">의지</text><text x="190" y="31" font-size="23" font-weight="700" fill="#fff6e3">3</text><use href="#lore" x="199" y="12" width="21" height="21"/><text x="202" y="52" font-size="14" fill="#fff6e3">지식</text><text x="243.5" y="31" font-size="23" font-weight="700" fill="#fff6e3">4</text><use href="#might" x="252.5" y="12" width="21" height="21"/><text x="255.5" y="52" font-size="14" fill="#fff6e3">힘</text><text x="297" y="31" font-size="23" font-weight="700" fill="#fff6e3">2</text><use href="#swift" x="306" y="12" width="21" height="21"/><text x="309" y="52" font-size="14" fill="#fff6e3">민첩</text></g></svg></div>
+<div class="pouch"><div class="fo k4"><svg viewBox="0 0 60 84"><use href="#bag"/></svg><p><b>혼돈 주머니</b>테스트할 때 토큰을 뽑아<br>조사자의 능력값을 보정해 주는 주머니</p></div><div class="tk k2"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#t-base" color="#26282c" width="40" height="40"/><text x="19.5" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#fff6e3">−1</text></svg><p><b>숫자 토큰</b>조사자 능력값에 더하거나 빼기</p></div><div class="tk k3"><svg viewBox="0 0 68 64" role="img" aria-label="해골, 두건, 석판 토큰"><use href="#t-slab" x="28" y="24" width="40" height="40"/><use href="#t-hood" x="0" y="24" width="40" height="40"/><use href="#t-skull" x="14" y="0" width="40" height="40"/></svg><p><b>그림 토큰</b>시나리오 참조 카드의 효과 적용</p></div></div>
+${st('<svg viewBox="0 0 24 24" width="20" height="20" style="display:block" role="img" aria-label="성공"><use href="#tick"/></svg>','<b>보정된 능력값이 난이도값 이상이면 성공</b>','k4')}${from('규칙서 5쪽')}`},
+{ch:'2. 개념',sub:'약속',html:`<h2>단서를 모으며 지키는 약속</h2>
+<div class="fo k2"><svg viewBox="0 0 40 40"><use href="#chief"/></svg><p><b>대표 조사자</b>의견이 갈릴 때 정하는 사람<br>규칙이 헷갈리면 <u>가장 불리한 쪽</u>으로 결정</p></div><div class="fo k1"><svg viewBox="0 0 60 60"><g fill="none" stroke="#c9a6ff" stroke-width="6"><path d="M30 8a22 22 0 1 1-20 13"/></g><path d="M16 7l3 18L2 17z" fill="#c9a6ff"/>${use('inv',18,14,24,36)}</svg><p><b>플레이어 순서대로</b>대표 조사자부터<br>왼쪽으로 돌아가며 한 번씩</p></div><div class="fo k4"><svg viewBox="0 0 84 84">${use('asset',12,0,60,84)}</svg><p><b>준비 상태</b>세로로 서 있는 카드<br>카드를 처음 놓을 때의 모습</p></div><div class="fo k3"><svg viewBox="0 0 84 84"><g transform="rotate(90 42 42)">${use('asset',12,0,60,84)}</g></svg><p><b>소진 상태</b>기능을 쓰거나 공격한 뒤 눕힌 카드<br>준비 상태가 되기 전까지 다시 소진 불가</p></div>
+${from('규칙서 4, 5, 14~16쪽')}`},
+{ch:'3. 방법',sub:'준비',html:`<h2>조사자 준비</h2><div class="tight slim" style="display:contents">${st(1,'<b>조사자 선택</b><br>혼자라면 로랜드 뱅크스 추천')}${st(2,'<b>조사자 덱 준비</b><br>조사자 카드는 앞에 놓고 덱 섞기')}${st(3,'<b>대표 조사자 선정</b><br>대표 조사자 토큰과 캠페인 안내서 수령')}${st(4,'<b>토큰 저장소 생성</b><br>피해, 공포, 단서/파멸, 자원')}${st(5,'<b>혼돈 주머니 설정(16개)</b><br>추후 시나리오나 캠페인 난이도 설정 참고')}${st(6,'<b>시작 자원 수령</b><br>각 조사자 자원 토큰 5개 수령')}${st(7,'<b>조사자 덱에서 5장 뽑기</b><br>약점 카드는 빼 두고 그만큼 더 뽑기<br>“멀리건”을 선언하면 원하는 만큼 한 번 교체<br>빼 둔 카드는 덱에 다시 섞기')}</div>${from('규칙서 6, 7쪽')}`},
+{ch:'3. 방법',sub:'준비',html:`<h2>시나리오 준비</h2><div class="tight slim" style="display:contents">${st(8,'<b>시나리오 카드 준비</b><br>캠페인 안내서에 적힌 조우 세트 모으기')}${st(9,'<b>주요사건 덱 준비</b><br>순서대로 쌓기(1a가 맨 위)')}${st(10,'<b>주요목적 덱 준비</b><br>순서대로 쌓기(1a가 맨 위)')}${st(11,'<b>시나리오 참조 카드 배치</b><br>주요사건 덱 옆에 놓기')}${st(12,'<b>장소 배치</b><br>안내서의 장소만 미공개 면으로 놓기')}${st(13,'<b>조우 덱 준비</b><br>안내서가 정한 카드는 치워 두고 나머지 섞기')}${st(14,'<b>시나리오 도입부 읽기</b><br>이어서 주요사건, 주요목적 맨 위 카드 읽기')}${st(15,'<b>조사자 배치</b><br>인물 카드 놓기, 시작 장소 공개 후 단서 놓기')}</div>${from('규칙서 8, 9쪽')}`},
+{ch:'3. 방법',sub:'준비',html:mapPage()},
+{ch:'3. 방법',sub:'순서',html:`<h2>한 라운드는 네 단계</h2>
+${[[1,'신화','파멸 1개 놓고 조우 카드 1장 뽑기<br>첫 라운드에는 생략',11],[2,'조사','내 차례에 행동 3번',14],[3,'적','사냥꾼이 다가오고<br>교전 중인 적이 공격',12],[4,'정리','누운 카드를 세우고<br>카드 1장과 자원 1개 얻기',13]].map(([n,t,d,go])=>`<button class="st ph k${n}" data-go="${go}"><i>${n}</i><span><b>${t} 단계</b>${d}</span></button>`).join('')}
+${from('누르면 자세한 설명 · 참조 안내서 23쪽')}`},
+{ch:'3. 방법',sub:'순서',html:`<h2>1. 신화 단계</h2>${st(1,'<b>파멸 놓기</b><br>현재 주요사건 카드에 파멸 1개 놓기','k1')}${st(2,'<b>파멸 세기</b><br>놓여 있는 파멸이 모두 합쳐 한계값 이상이면<br>파멸을 전부 치우고 주요사건 진행','k1')}${st(3,'<b>조우 카드 뽑기</b><br>한 사람이 1장씩 뽑기<br>음모: 처리하고 버리기<br>적: 나와 교전. “출현”이 있으면 그 장소에 놓기','k1')}${st(4,'<b>급증 확인</b><br>“급증”이 적혀 있으면 1장 더 뽑기','k1')}${from('참조 안내서 24쪽')}`},
+{ch:'3. 방법',sub:'순서',html:`<h2>3. 적 단계</h2>${st(1,'<b>사냥꾼 이동</b><br>준비 상태이고 교전 중이 아닌 사냥꾼이<br>가장 가까운 조사자 쪽으로 1칸 이동','k3')}${st(2,'<b>교전</b><br>사냥꾼이 조사자가 있는 장소에 오면 바로 교전','k3')}${st(3,'<b>공격</b><br>준비 상태로 교전 중인 적이 공격<br>피해와 공포를 한꺼번에 받기','k3')}${st(4,'<b>눕히기</b><br>공격한 적은 소진 상태로 바꾸기','k3')}${from('규칙서 15쪽 · 참조 안내서 25쪽')}`},
+{ch:'3. 방법',sub:'순서',html:`<h2>4. 정리 단계</h2>${st(1,'<b>인물 카드 뒤집기</b><br>색이 있는 앞면으로 돌려놓기','k4')}${st(2,'<b>세우기</b><br>소진된 카드를 모두 준비 상태로 바꾸기<br>나와 같은 장소에서 일어난 적은 바로 교전','k4')}${st(3,'<b>받기</b><br>카드 1장 뽑고 자원 1개 얻기','k4')}${st(4,'<b>손 확인</b><br>9장 이상이면 8장만 남기고 버리기','k4')}<p class="lead">다음 라운드의 <b>신화 단계</b>로 이동</p>${from('규칙서 16쪽 · 참조 안내서 25쪽')}`},
+{ch:'3. 방법',sub:'행동',html:`<h2>내 차례에 행동 3번</h2><div class="acts"><h3>준비 상태인 적과 교전 중이면 먼저 공격받는 행동</h3>
+<p><b>조사</b>지식 테스트. 성공하면 단서 1개</p><p><b>이동</b>이어진 장소로. 교전 중인 적도 따라옴</p><p><b>플레이</b>손에서 자산이나 이벤트 1장 내기</p><p><b>활성화</b>놓인 카드의 겹화살표 기능 쓰기</p><p><b>뽑기</b>내 덱에서 카드 1장</p><p><b>자원</b>자원 1개</p><p><b>교전</b>같은 장소의 적을 내 앞으로 데려오기</p>
+<h3 class="s">공격받지 않는 행동</h3><p><b>전투</b>힘 테스트. 성공하면 적에게 피해 1</p><p><b>회피</b>민첩 테스트. 성공하면 적을 눕히고 교전 끝</p></div><p style="font-size:14.5px">같은 행동 여러 번 가능<br>활성화가 전투, 회피, 협상, 후퇴 기능이면 공격 없음</p>${from('참조 안내서 18, 24쪽')}`},
+{ch:'3. 방법',sub:'테스트',html:`<h2>능력 테스트</h2>${st(1,'<b>능력과 난이도 보기</b><br>조사는 지식과 장막값, 전투는 힘과 전투값,<br>회피는 민첩과 회피값 비교')}${st(2,'<b>카드 보태기</b><br>아이콘이 맞는 카드를 손에서 내기<br>아이콘 하나에 +1')}${st(3,'<b>혼돈 토큰 뽑기</b><br>1개를 뽑아 나온 숫자를 더하거나 빼기')}${st(4,'<b>결과</b><br>보정된 능력값이 난이도값 이상이면 성공')}
+<div class="sum"><span>로랜드 힘<b>4</b></span><b>+</b><span>보탠 카드<b>1</b></span><b>−</b><span>토큰<b>2</b></span><b>=</b><span class="a">결과<b>3</b></span><span>적 전투값 3<b style="color:var(--ok)">성공!</b></span></div>${from('규칙서 17쪽 · 참조 안내서 4, 26쪽')}`},
+{ch:'3. 방법',sub:'적',html:`<h2>적의 상태 읽기</h2><div class="snug"><div class="fo k3"><svg><use href="#foe"/></svg><p><b>서 있고 내 앞에 있음</b>준비 상태로 교전 중. 적 단계에 공격<br>내가 공격받는 행동을 하면 틈새 공격</p></div><div class="fo k2"><svg><use href="#foe"/></svg><p><b>서 있고 장소에 있음</b>같은 장소에 조사자가 있으면 바로 교전<br>“냉담한” 적은 예외</p></div><div class="fo k4"><svg style="transform:rotate(90deg)"><use href="#foe"/></svg><p><b>누워 있음</b>소진 상태라 공격도 교전도 하지 않음<br>정리 단계에 다시 일어남</p></div>
+${st('!','틈새 공격을 한 적은 <b>눕지 않음</b><br>적 단계에 또 공격')}${st('!','피해가 <b>적의 체력 이상</b> 쌓이면 쓰러짐')}</div>${from('규칙서 14~16쪽 · 참조 안내서 13, 18쪽')}`},
+{ch:'3. 방법',sub:'적',html:`<h2>피해와 공포</h2><div class="two"><div class="k3"><svg viewBox="0 0 40 40">${use('hurt',0,0,40)}</svg><b>피해</b>체력을 깎는 토큰<br>로랜드의 체력 9</div><div style="--k:#8fc0f5"><svg viewBox="0 0 40 40">${use('fear',0,0,40)}</svg><b>공포</b>정신력을 깎는 토큰<br>로랜드의 정신력 5</div></div>
+${st(1,'<b>나눠 받기</b><br>체력이나 정신력이 적힌 내 자산에<br>그 값까지 나눠 놓기 가능')}${st(2,'<b>자산이 쓰러지면</b><br>토큰이 그 값만큼 쌓인 자산은 버리기')}${st(3,'<b>내가 쓰러지면</b><br>피해가 체력만큼, 또는 공포가 정신력만큼<br>쌓이면 이번 판에서 탈락')}${from('규칙서 15쪽 · 참조 안내서 11, 20쪽')}`}],
+quiz:[{quiz:1}]};
+// 퀴즈: [문장, 맞나, 풀이, 근거]
+const QUIZ=[['첫 라운드는 신화 단계부터 시작한다.',0,'첫 라운드에는 신화 단계를 건너뛰고 조사 단계부터 해요.','규칙서 11쪽'],
+['내 차례에 같은 행동을 세 번 해도 된다.',1,'행동 3번은 어떤 순서로 해도, 같은 것을 되풀이해도 돼요.','참조 안내서 24쪽'],
+['준비 상태인 적과 교전 중에 카드를 뽑는 행동을 하면 공격받는다.',1,'전투, 회피, 협상, 후퇴가 아닌 행동은 틈새 공격을 받아요.','참조 안내서 18쪽'],
+['교전 중인 적을 총으로 쏘면 틈새 공격을 받는다.',0,'전투 기능은 틈새 공격을 받지 않아요. 총을 내려놓을 때는 받아요.','참조 안내서 18쪽'],
+['능력 카드는 행동 1번을 써서 내려놓는다.',0,'능력 카드는 내려놓을 수 없고, 테스트할 때 손에서 보태요.','참조 안내서 19쪽'],
+['결과가 난이도와 똑같으면 테스트에 성공한다.',1,'같거나 높으면 성공이에요.','참조 안내서 26쪽'],
+['테스트에 보탠 카드의 자원 비용은 내야 한다.',0,'보탤 때는 자원을 내지 않아요.','참조 안내서 26쪽'],
+['회피에 성공하면 적이 소진 상태가 된다.',1,'적을 눕히고 교전도 풀려요.','참조 안내서 21쪽'],
+['틈새 공격을 한 적은 소진 상태가 된다.',0,'눕지 않아요. 적 단계에 공격한 적만 누워요.','참조 안내서 18, 25쪽'],
+['파멸은 주요사건 카드 위에 있는 것만 센다.',0,'다른 카드 위에 놓인 파멸도 모두 세요.','참조 안내서 18쪽'],
+['신속 자산은 내 차례가 아니어도 낼 수 있다.',0,'행동은 안 쓰지만 내 차례에만 낼 수 있어요.','참조 안내서 10쪽'],
+['단서를 써서 주요목적을 진행할 때 행동을 쓴다.',0,'행동을 쓰지 않아요. 누구의 차례에도 할 수 있어요.','규칙서 13쪽']];
+const at={intro:0,study:0,quiz:0,flow:0},quiz={i:0,pick:null,right:0};let tab='intro';
+function quizHtml(){
+ if(quiz.i>=QUIZ.length)return `<h2>퀴즈 끝!</h2><p class="quiz">${QUIZ.length}문제 중 ${quiz.right}문제를 맞혔어요.</p><p class="lead">틀린 내용은 규칙 메뉴에서 다시 볼 수 있어요.</p><button class="go" data-q="again">다시 풀기</button>`;
+ const [q,yes,why,src]=QUIZ[quiz.i],done=quiz.pick!==null,hit=quiz.pick===yes;
+ return `<h2>맞으면 ○, 틀리면 ✕</h2><p class="from" style="text-align:center">${quiz.i+1} / ${QUIZ.length}</p><p class="quiz">${q}</p><div class="ox"><button data-q="1" aria-label="맞다" aria-pressed="${quiz.pick===1}"${done?' disabled':''}>${ic('o')}</button><button data-q="0" aria-label="틀리다" aria-pressed="${quiz.pick===0}"${done?' disabled':''}>${ic('x')}</button></div>
+<div class="ans">${done?`<b style="color:var(--${hit?'ok':'no'})">${hit?'맞혔어요!':'아쉬워요.'} 답은 ${yes?'○':'✕'}</b>${why}<p class="from" style="text-align:left">${src}</p>`:''}</div><button class="go" data-q="next"${done?'':' disabled style="opacity:.4"'}>다음 문제</button>`;
+}
+function page(){
+ const list=PAGES[tab],i=at[tab],chs=[...new Set(list.map(p=>p.ch))];
+ const only=tab==='quiz';$('#v-page .chap').hidden=only;$('#v-page .pager').hidden=only;$('#v-page .chap').innerHTML=chs.map(c=>`<button data-go="${list.findIndex(p=>p.ch===c)}" aria-pressed="${list[i].ch===c}">${c}</button>`).join('');
+ const subs=[...new Set(list.filter(p=>p.ch===list[i].ch&&p.sub).map(p=>p.sub))];$('.sub').hidden=!subs.length;
+ $('.sub').innerHTML=subs.map(c=>`<button data-go="${list.findIndex(p=>p.ch===list[i].ch&&p.sub===c)}" aria-pressed="${list[i].sub===c}">${c}</button>`).join('');
+ $('.panel').className='panel '+(list[i].kit?'intro':only?'study':tab);$('.panel').innerHTML=list[i].quiz?quizHtml():list[i].flow?flowHtml():list[i].html;
+ // 아래 숫자는 작은 메뉴(1. 구성, 2. 개념…)의 순서와 개수다. 그 안의 한 묶음에 여러 쪽이 있으면 동그라미로 지금 자리를 보여 준다
+ const key=p=>p.ch+(p.sub||''),same=list.filter(p=>key(p)===key(list[i]));
+ $('#dots').innerHTML=same.length>1&&!list[i].kit?same.map(p=>`<i${p===list[i]?' class="on"':''}></i>`).join(''):'';
+ $('#count').textContent=`${chs.indexOf(list[i].ch)+1} / ${chs.length}`;$('#prev').disabled=tab==='intro'&&!i;$('#next').disabled=only;
+}
+// 소개의 마지막은 흐름(이야기 → 게임)이고, 그다음은 규칙의 첫 쪽, 규칙 다음은 퀴즈다. 이전은 그 반대로 간다
+const move=d=>{const n=at[tab]+d;
+ if(PAGES[tab][at[tab]].flow&&(d>0?!at.flow:at.flow)){at.flow=d>0?1:0;return page()}
+ if(n>=0&&n<PAGES[tab].length){at[tab]=n;if(PAGES[tab][n].flow)at.flow=0;return page()}
+ if(tab==='intro'&&d>0){at.study=0;show('study')}else if(tab==='study'&&d>0)show('quiz');else if(tab==='quiz'&&d<0)show('study');else if(tab==='study'){at.intro=PAGES.intro.length-1;at.flow=1;show('intro')}};
+// 쪽 넘기기: 다른 작은 메뉴로 갈 때만 옆으로 미끄러지고, 같은 작은 메뉴 안에서는 바로 바뀐다. (시간과 느낌은 모든 게임이 같다)
+const still=matchMedia('(prefers-reduced-motion:reduce)'),spot=()=>[Object.keys(PAGES).indexOf(tab),[...new Set(PAGES[tab].map(p=>p.ch))].indexOf(PAGES[tab][at[tab]].ch)];
+const turn=f=>{const box=$('.panel'),a=spot(),old=box.cloneNode(true);box.parentNode.querySelectorAll('.old').forEach(e=>e.remove());box.getAnimations().forEach(x=>x.cancel());f();
+ const z=spot(),k=Math.sign(z[0]-a[0]||z[1]-a[1]);if(!k||still.matches)return;
+ const x=n=>({transform:`translateX(calc((100% + 16px)*${n}))`}),t={duration:350,easing:'ease-in-out'};old.classList.add('old');old.setAttribute('aria-hidden','true');old.removeAttribute('aria-live');box.after(old);
+ old.animate([x(0),x(-k)],{...t,fill:'forwards'}).onfinish=()=>old.remove();box.animate([x(k),x(0)],t)};
+$('#prev').onclick=()=>turn(()=>move(-1));$('#next').onclick=()=>turn(()=>move(1));
+$('#v-page').addEventListener('click',e=>{const g=e.target.closest('[data-go]'),q=e.target.closest('[data-q]');
+ const f=e.target.closest('[data-flow]');if(f){at.flow=+f.dataset.flow;page()}
+ if(g)turn(()=>{at[tab]=+g.dataset.go;page()});
+ if(q){const v=q.dataset.q;if(v==='again')Object.assign(quiz,{i:0,pick:null,right:0});else if(v==='next'){quiz.i++;quiz.pick=null}else{quiz.pick=+v;if(quiz.pick===QUIZ[quiz.i][1])quiz.right++}page()}});
+let sx=null,sy;$('.panel').addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+$('.panel').addEventListener('touchend',e=>{const t=e.changedTouches[0],d=t.clientX-sx;if(sx!==null&&Math.abs(d)>50&&Math.abs(d)>2*Math.abs(t.clientY-sy))turn(()=>move(d<0?1:-1));sx=null});
+
+// ── 로랜드 덱 ── 카드 문장은 옮기지 않고 쓰는 때와 하는 일만 우리말로 짧게 적는다
+// n 이름, c 비용, i 테스트에 보탤 때 아이콘, s 슬롯, hp 체력/정신력, f 신속 여부(판단의 more 값), x2 두 장, hand 낼 때, u 놓은 뒤 [기호, 하는 일, 판단의 more 값]
+const LAY='내 차례에 행동 1번으로 내려놓아요.';
+const DECK={me:[{n:'로랜드 뱅크스',chips:[['의지',3],['지식',3],['힘',4],['민첩',2]],meta:'체력 9 · 정신력 5',u:[['react','적을 쓰러뜨린 뒤 내 장소에서 단서 1개를 찾아요. 한 라운드에 한 번만 써요.'],['star','테스트에서 고대 표식 토큰이 나오면, 내 장소에 있는 단서 하나마다 +1이에요.']]}],
+asset:[
+{n:'45구경 자동 권총',c:4,i:'민첩',s:'손',u:[['act','탄약 1발을 써서 전투해요. 힘 +1, 피해 +1. 탄약은 4발이에요.','fight']]},
+{n:'로랜드의 38구경 특제 권총',c:3,i:'힘, 민첩, 만능',s:'손',u:[['act','탄약 1발을 써서 전투해요. 힘 +1, 피해 +1. 내 장소에 단서가 있으면 힘이 +3이에요. 탄약은 4발이에요.','fight']]},
+{n:'마체테',c:3,i:'힘',s:'손',u:[['act','전투해요. 힘 +1. 나와 교전 중인 적이 그 적뿐이면 피해 +1이에요.','fight']]},
+{n:'단도',c:1,i:'힘',s:'손',x2:1,u:[['act','전투해요. 힘 +1. 단도를 버리면서 싸우면 힘 +2, 피해 +1이에요.','fight']]},
+{n:'손전등',c:2,i:'지식',s:'손',x2:1,u:[['act','소모품 1개를 써서 조사해요. 장막값이 2 낮아져요. 소모품은 3개예요.','other']]},
+{n:'돋보기',c:1,i:'지식',s:'손',f:'fast',hand:'신속이라 행동을 안 써요. 내 차례에만 내요.',u:[['none','조사하는 동안 지식 +1이에요.']]},
+{n:'응급 처치',c:2,i:'의지',u:[['act','소모품 1개를 써서 같은 장소의 조사자 피해나 공포를 1 회복해요. 3개를 다 쓰면 버려요.','other']]},
+{n:'의학 서적',c:2,i:'힘',s:'손',u:[['act','지식(2) 테스트를 해요. 성공하면 같은 장소의 조사자 피해를 1 회복하고, 실패하면 피해를 1 줘요.','other']]},
+{n:'낡은 지식의 서',c:3,i:'의지',s:'손',u:[['act','이 카드를 눕혀요. 같은 장소의 조사자가 덱 위 3장 중 1장을 골라 가져요.','other']]},
+{n:'순찰 경찰',c:4,i:'힘',s:'조력자',hp:'2 / 2',u:[['free','버리면서 같은 장소의 적에게 피해 1을 줘요. 놓여 있는 동안에는 늘 힘 +1이에요.']]},
+{n:'경비견',c:3,i:'힘',s:'조력자',hp:'3 / 1',u:[['react','적의 공격이 경비견에게 피해를 줄 때, 그 적에게 피해 1을 줘요.']]},
+{n:'밀란 크리스토퍼 박사',c:4,i:'지식',s:'조력자',hp:'1 / 2',u:[['react','조사에 성공한 뒤 자원 1개를 얻어요. 놓여 있는 동안에는 늘 지식 +1이에요.']]},
+{n:'연구 사서',c:2,i:'민첩',s:'조력자',hp:'1 / 1',u:[['react','내려놓은 바로 뒤, 덱에서 서적 자산 1장을 찾아 손에 들고 덱을 섞어요.']]},
+{n:'체력 단련',c:2,i:'의지, 힘',u:[['free','능력 테스트 중에 자원 1개를 내고 의지나 힘을 +1 해요.']]},
+{n:'초지각',c:2,i:'지식, 민첩',u:[['free','능력 테스트 중에 자원 1개를 내고 지식이나 민첩을 +1 해요.']]}],
+event:[
+{n:'증거!',c:1,i:'지식 2개',f:'when',hand:'신속. 내가 적을 쓰러뜨린 바로 뒤에 내요. 내 장소에서 단서 1개를 찾아요.'},
+{n:'재빨리 피하다',c:1,i:'의지, 민첩',f:'when',hand:'신속. 적이 내 장소의 조사자를 공격할 때 내요. 그 공격을 없던 일로 해요.'},
+{n:'직감에 따라 움직이다',c:2,i:'지식 2개',f:'turn',hand:'신속. 내 차례에만 내요. 테스트 없이 내 장소에서 단서 1개를 찾아요.'},
+{n:'정신력에 달린 문제',c:1,i:'힘, 민첩',f:'turn',hand:'신속. 내 차례에만 내요. 라운드가 끝날 때까지 힘과 민첩 대신 지식을 쓸 수 있어요.'},
+{n:'다이너마이트 폭발',c:5,i:'의지',hand:'내 차례에 행동 1번. 내 장소나 이어진 장소 한 곳의 모두가 피해 3을 받아요. 조사자도 받으니 조심하세요.'},
+{n:'바리케이드',c:0,i:'의지, 지식, 민첩',hand:'내 차례에 행동 1번. 내 장소에 붙여 두면 정예가 아닌 적은 들어오지 못해요. 조사자가 그 장소에서 나가면 버려요.'},
+{n:'비상 물자',c:0,i:'없음',x2:1,hand:'내 차례에 행동 1번. 자원 3개를 얻어요.'}],
+skill:[
+{n:'무자비한 일격',i:'힘',hand:'힘 테스트에 보태요. 그 테스트가 공격이고 성공하면 피해 +1이에요.'},
+{n:'추론',i:'지식',hand:'지식 테스트에 보태요. 그 테스트가 장소 조사이고 성공하면 단서를 1개 더 찾아요.'},
+{n:'배짱',i:'의지 2개',x2:1,hand:'의지 테스트에 보태요. 성공하면 카드 1장을 뽑아요. 한 테스트에 1장만 쓸 수 있어요.'},
+{n:'손재주',i:'민첩 2개',x2:1,hand:'민첩 테스트에 보태요. 성공하면 카드 1장을 뽑아요. 한 테스트에 1장만 쓸 수 있어요.'}],
+weak:[
+{n:'은폐',hand:'뽑으면 바로 내 앞에 놓고 단서 3개를 올려요. 내 장소에서 단서를 찾게 되면 그 대신 여기 단서를 버릴 수 있어요. 끝날 때 남아 있으면 정신적 트라우마를 1 겪어요.'},
+{n:'은빛 황혼회 시종',chips:[['전투값',2],['체력',3],['회피값',3],['피해',1]],hand:'뽑으면 나와 교전하는 적이에요. 나만 쫓는 사냥꾼이고, 공격한 뒤에는 현재 주요사건에 파멸 1개를 놓아요.'}]};
+const pick={type:'asset',i:0},HEAD={act:'행동 1번으로 쓰기',free:'행동 없이 쓰기',react:'그 일이 생기면 쓰기',none:'놓아두기만 하면 돼요',star:'고대 표식 토큰'};
+function deck(){
+ const list=DECK[pick.type],d=list[pick.i],go=(k,p)=>k[0]==='weak'||k[0]==='star'?'':`<button data-j="${p}" data-kind="${k[0]}" data-more="${k[1]||''}">지금 써도 되나?</button>`;
+ $('#types').innerHTML=[['me','조사자'],...KIND.hand].map(([v,n])=>`<button data-type="${v}" aria-pressed="${pick.type===v}">${n}</button>`).join('');
+ $('.deck').innerHTML=list.map((x,i)=>`<button data-i="${i}" aria-pressed="${pick.i===i}">${x.n}</button>`).join('');
+ const chips=d.chips||[d.c!==undefined&&['비용',d.c],d.s&&['슬롯',d.s+' 1칸'],d.hp&&['체력 / 정신력',d.hp],d.i&&['보탤 때 아이콘',d.i]].filter(Boolean);
+ const t={asset:'손에서 내기',event:'손에서 내기',skill:'테스트에 보태기',weak:'뽑으면 바로 처리'}[pick.type];
+ $('.info').innerHTML=`<h2>${d.n}${d.x2?'<small>덱에 2장</small>':''}</h2>${chips.length?`<div class="chips">${chips.map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('')}</div>`:''}${d.meta?`<p>${d.meta}</p>`:''}${pick.type==='me'?'':`<div class="use"><div><b>${t}</b>${go([pick.type,MORE[pick.type]?d.f||'slow':''],'hand')}</div><p>${d.hand||LAY}</p></div>`}${(d.u||[]).map(([k,x,m])=>`<div class="use"><div><b>${k==='none'||k==='star'?'':ic(k)}${HEAD[k]}</b>${go([k,m],'play')}</div><p>${x}</p></div>`).join('')}`;
+}
+$('#types').onclick=e=>{const b=e.target.closest('button');if(b){pick.type=b.dataset.type;pick.i=0;deck()}};
+$('.deck').onclick=e=>{const b=e.target.closest('button');if(b){pick.i=+b.dataset.i;deck()}};
+$('.info').onclick=e=>{const b=e.target.closest('button');if(!b)return;Object.assign(S,{place:b.dataset.j,kind:b.dataset.kind,more:b.dataset.more||undefined,time:b.dataset.kind==='skill'?'test':'turn'});draw();show('judge')};
+
+// ── 라운드 진행 ── 실제로 게임하면서 한 걸음씩 넘긴다. 어디까지 했는지 폰에 기억해 둔다
+// k 단계(1~4), id 걸음 이름, t 제목, pic 그림, li 할 일, free 자유 기능을 쓸 수 있는 때(참조 안내서 23쪽의 '플레이어의 행동 기회'), src 근거
+const PH=['신화','조사','적','정리'],NTH=['첫','두','세','네'];
+const scene=(label,x)=>`<svg class="pic" viewBox="0 -23 360 170" role="img" aria-label="${label}"><rect y="-23" width="360" height="170" fill="#081f24"/>${x}</svg>`;
+const say=(x,y,t,c='#ffd95c',z=26)=>`<text x="${x}" y="${y}" fill="${c}" font-size="${z}" font-weight="700" text-anchor="middle">${t}</text>`;
+const arrow=x=>`<path d="M${x} 62h34m-12-12l12 12-12 12" fill="none" stroke="#ffd95c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
+const foe=(x,y=14,turn='')=>use('foe',x,y,96,96,`color="#ff9a82" ${turn}`);
+const all=n=>n>1?'대표 조사자부터 시계 방향으로 ':'';
+const STEP={
+doom:n=>({k:1,t:'파멸 1개 놓기',pic:scene('주요사건 카드에 파멸 토큰을 하나 놓는 그림',use('doom',58,34,56)+arrow(142)+use('plot',206,24,112,76)+use('doom',250,30,48)),li:['현재 <b>주요사건 카드</b>에 파멸을 1개 놓아요.'],src:'참조 안내서 24쪽'}),
+count:n=>({k:1,t:'파멸 세어 보기',pic:scene('놓여 있는 파멸 토큰을 모두 세어 주요사건 카드와 견주는 그림',use('doom',14,39,46)+use('doom',64,39,46)+use('doom',114,39,46)+arrow(172)+use('plot',224,24,112,76)),li:['다른 카드에 놓인 것까지 <b>모두</b> 세요.','주요사건의 한계값보다 <b>적으면</b> 그냥 넘어가요.','<b>같거나 많으면</b> 파멸을 전부 치우고, 주요사건 카드를 뒤집어 적힌 대로 해요.'],src:'참조 안내서 24쪽'}),
+enc:n=>({k:1,t:n>1?'조우 카드 1장씩 뽑기':'조우 카드 1장 뽑기',pic:scene('조우 덱에서 음모나 적 카드를 뽑는 그림',use('enc',70,20,60,84)+use('enc',78,14,60,84)+arrow(154)+use('trick',210,20,60,84)+use('foe',280,20,60,84)),li:[`${all(n)}${n>1?'뽑고, 카드에':'카드에'} 적힌 대로 해요.`,'<b>음모</b>는 처리하고 버려요.','<b>적</b>은 뽑은 사람과 교전해요. “출현”이 있으면 그 장소에 놓아요.','<b>급증</b>이 있으면 1장 더 뽑아요.'],free:'카드를 모두 처리한 뒤',src:'참조 안내서 24쪽'}),
+turn:(n,i)=>({k:2,turn:i,t:n>1?`${NTH[i]} 번째 조사자의 차례`:'내 차례',li:[n>1?(i?'아직 안 한 사람 중에서 골라요.':'누가 먼저 할지 함께 골라요.'):'행동은 어떤 순서로 해도 돼요.','<b>준비 상태인 적과 교전 중</b>이면 전투, 회피가 아닌 행동은 대개 먼저 공격받아요.','<b>주요목적</b>은 행동 없이 단서를 내서 진행해요. “목표”가 적혀 있으면 그대로 해요.','<b>“차례 끝에”</b> 효과를 처리하고 인물 카드를 뒤집어요.'],free:'차례를 시작할 때와 행동 하나를 마칠 때마다',src:'규칙서 13쪽 · 참조 안내서 18, 24~25쪽'}),
+hunt:n=>({k:3,t:'사냥꾼 움직이기',pic:scene('사냥꾼 적이 조사자 쪽으로 움직이는 그림',foe(48)+arrow(163)+use('mini',234,14,68,96)),li:['<b>서 있고 교전 중이 아닌</b> 사냥꾼만 움직여요.','가장 가까운 조사자 쪽으로 <b>1칸</b> 가요. 이미 같은 장소에 있으면 그대로 둬요.','조사자가 있는 장소에 오면 바로 <b>교전</b>해요.'],free:'사냥꾼이 모두 움직인 뒤',src:'규칙서 15쪽 · 참조 안내서 8, 25쪽'}),
+hit:n=>({k:3,t:'적의 공격 받기',pic:scene('적이 공격해 피해와 공포를 주고 눕는 그림',foe(14)+use('hurt',112,18,40)+use('fear',112,66,40)+arrow(168)+foe(232,14,'transform="rotate(90 280 62)"')),li:[`${all(n)}<b>서 있고 교전 중인 적</b>의 공격을 받아요.`,'적힌 <b>피해와 공포</b>를 한꺼번에 받아요.','공격한 적은 <b>눕혀요.</b> 여럿이면 순서는 내가 골라요.','<b>“적 단계 끝에”</b> 효과를 처리해요.'],free:'공격을 받기 전과 받은 뒤',src:'참조 안내서 25쪽'}),
+flip:n=>({k:4,t:'인물 카드 뒤집기',pic:scene('흑백 인물 카드를 색이 있는 면으로 뒤집는 그림','<g style="filter:grayscale(1)">'+use('mini',58,14,68,96)+'</g>'+arrow(163)+use('mini',234,14,68,96)),li:['<b>색이 있는 면</b>으로 돌려놓아요.','다음 라운드에 다시 행동할 수 있다는 표시예요.'],free:'뒤집기 전에',src:'참조 안내서 25쪽'}),
+ready:n=>({k:4,t:'누운 카드 세우기',pic:scene('누워 있던 카드를 똑바로 세우는 그림',foe(46,14,'transform="rotate(90 94 62)"')+arrow(163)+foe(220)),li:['내 카드와 적을 <b>한꺼번에 모두</b> 세워요.','같은 장소에서 일어난 적은 바로 <b>교전</b>해요. “냉담한” 적은 빼고요.'],src:'규칙서 16쪽 · 참조 안내서 25쪽'}),
+gain:n=>({k:4,t:'카드와 자원 받기',pic:scene('카드 한 장과 자원 하나를 받는 그림',use('mine',52,20,60,84)+say(142,72,'+1','#fff6e3',28)+use('res',204,24,76)+say(310,72,'+1','#fff6e3',28)),li:[`${n>1?'대표 조사자부터 한 명씩 ':''}카드를 <b>1장</b> 뽑아요.`,`그다음 ${n>1?'모두 ':''}자원을 <b>1개</b> 받아요.`],src:'참조 안내서 25쪽'}),
+hand:n=>({k:4,t:'손에 든 카드 세기',pic:scene('손에 든 카드 여러 장을 부채꼴로 편 그림',[-28,-20,-12,-4,4,12,20,28].map(a=>use('mine',154,20,52,73,`transform="rotate(${a} 180 190)"`)).join('')),li:['<b>9장 이상</b>이면 8장이 될 때까지 골라 버려요.','<b>“라운드 끝에”</b>라고 적힌 효과를 처리해요.','“라운드가 끝날 때까지”인 효과는 여기서 끝나요.'],src:'참조 안내서 25쪽'})};
+// 첫 라운드에는 신화 단계가 없다
+const route=(n,r)=>[...(r>1?['doom','count','enc']:[]),...Array.from({length:n},(_,i)=>'turn'+i),'hunt','hit','flip','ready','gain','hand'];
+const NEW=()=>({n:1,r:0,at:'turn0',used:[0,0,0,0]}),KEEP='gwanbomi-arkham-round';
+let G=NEW(),front=true;
+try{const g=JSON.parse(localStorage.getItem(KEEP));if(g&&[1,2,3,4].includes(g.n)&&g.r>=1&&route(g.n,g.r).includes(g.at)&&g.used?.length===4)G=g}catch{}
+const keep=()=>{try{localStorage.setItem(KEEP,JSON.stringify(G))}catch{}};
+const stepOf=()=>{const m=/^turn(\d)$/.exec(G.at);return m?STEP.turn(G.n,+m[1]):STEP[G.at](G.n)};
+function play(){
+ const box=$('#v-play .panel'),d=G.r?stepOf():null;
+ $('#phases').innerHTML=front?'':`<b>${G.r}라운드</b>`+PH.map((p,i)=>`<span class="k${i+1}"${d.k===i+1?' aria-current="step"':''}${G.r===1&&!i?' data-skip':''}>${p}</span>`).join('')+'<button data-p="front">처음</button>';
+ $('#phases').hidden=front;$('#v-play .pager').hidden=front;
+ if(front){box.className='panel';box.innerHTML=`<h2>한 걸음씩 라운드 진행하기</h2>${scene('조사자 네 명이 나란히 선 그림',[0,1,2,3].map(i=>use('mini',34+i*76,15,66,93,i<G.n?'':'opacity=".18"')).join(''))}
+<div><p class="lead" style="margin-bottom:8px"><b>몇 명이 하나요?</b></p><div class="row">${[1,2,3,4].map(i=>`<button data-n="${i}" aria-pressed="${G.n===i}">${i}명</button>`).join('')}</div></div>
+<p class="lead">카드와 토큰을 다 놓은 뒤 시작하세요.<br>첫 라운드는 <b>조사 단계</b>부터예요.</p>
+<button class="go sub" data-p="setup">준비 순서 보기</button>${G.r?`<button class="go" data-p="on">이어서 하기 (${G.r}라운드 ${PH[d.k-1]} 단계)</button><button class="go sub" data-p="new">1라운드부터 새로 시작</button>`:'<button class="go" data-p="new">1라운드 시작</button>'}`;return}
+ const u=d.turn===undefined?0:G.used[d.turn];
+ const top=d.pic||`<div class="turn"><svg viewBox="0 0 60 84">${use('mini',0,0,60,84)}</svg><div><p>${u<3?`행동이 <b>${3-u}번</b> 남았어요`:'행동을 모두 했어요'}</p><div class="dots">${[0,1,2].map(i=>`<button data-u="${i}" aria-label="행동 ${i+1}" aria-pressed="${i<u}">${i<u?ic('tick'):i+1}</button>`).join('')}</div><p class="tip">행동을 할 때마다 누르세요</p></div></div>`;
+ box.className='panel k'+d.k+(d.pic?' big':'');box.innerHTML=`<h2>${d.t}</h2>${top}<ul>${d.li.map(x=>`<li>${x}</li>`).join('')}</ul>${d.turn===undefined?'':'<div class="two links"><button data-p="acts">행동 9가지 보기</button><button data-p="judge">지금 써도 되나?</button></div>'}${d.free?`<p class="free">${ic('free')}<span><b>${d.free}</b> 자유 기능을 쓸 수 있어요.</span></p>`:''}${from(d.src)}`;
+ const R=route(G.n,G.r),i=R.indexOf(G.at);$('#pcount').textContent=`${i+1} / ${R.length}`;$('#pprev').disabled=G.r===1&&!i;$('#pnext').textContent=i===R.length-1?`${G.r+1}라운드로`:d.turn===undefined?'다음':'차례 끝';
+}
+function step(d){const R=route(G.n,G.r),i=R.indexOf(G.at)+d;
+ if(i>=0&&i<R.length)G.at=R[i];
+ else if(i<0){if(G.r===1)return;G.r--;G.at=route(G.n,G.r).at(-1);G.used=[3,3,3,3]}
+ else{G.r++;G.at=route(G.n,G.r)[0];G.used=[0,0,0,0]}
+ keep();play()}
+// 인원은 진행과 회합이 함께 쓴다
+const setPeople=n=>{G.n=n;if(G.r){if(!route(n,G.r).includes(G.at))G.at='turn'+(n-1);keep()}};
+$('#pprev').onclick=()=>step(-1);$('#pnext').onclick=()=>step(1);
+$('#v-play').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const {n,p,u}=b.dataset;
+ if(n){setPeople(+n);play()}
+ if(u!==undefined){const t=+G.at.slice(4);G.used[t]=+u<G.used[t]?+u:+u+1;keep();play()}
+ if(p==='front'){front=true;play()}
+ if(p==='on'){front=false;play()}
+ if(p==='new'){G={...NEW(),n:G.n,r:1};front=false;keep();play()}
+ if(p==='setup'||p==='acts'){at.study=PAGES.study.findIndex(x=>x.sub===(p==='setup'?'준비':'행동'));show('study')}
+ if(p==='judge')show('judge')});
+
+// ── 회합 ── 첫 시나리오. 카드 문장은 옮기지 않고 할 일만 짧게 적는다. 이야기와 결말은 적지 않고, 뒤에 나올 내용은 눌러야 보인다
+const list=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+// 난이도마다 주머니에 넣는 숫자 토큰 (캠페인 안내서 1쪽). 그림 토큰 6개는 모두 같다
+const DIFF={easy:['쉬움','+1 +1 0 0 0 −1 −1 −1 −2 −2'],normal:['보통','+1 0 0 −1 −1 −1 −2 −2 −3 −4'],hard:['어려움','0 0 0 −1 −1 −2 −2 −3 −3 −4 −5'],expert:['전문가','0 −1 −1 −2 −2 −3 −3 −4 −4 −5 −6 −8']};
+const bag=d=>DIFF[d][1].split(' ');
+const hardSide=d=>d==='hard'||d==='expert';
+// 준비할 것마다 붙는 구성물 그림
+const PICS=[['bag'],['enc'],['plot','goal'],['ref'],['loc','clue'],['hid'],['foe'],['enc'],['mine','res']];
+const pics=a=>`<span class="pics">${a.map(i=>`<svg aria-hidden="true" class="${i==='plot'||i==='goal'?'w':i==='clue'||i==='res'?'r':''}"><use href="#${i}"/></svg>`).join('')}</span>`;
+const num=t=>`<svg viewBox="0 0 40 40"><use href="#t-base" color="#26282c"/><text x="19.500" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#fff6e3">${t}</text></svg>`;
+const PREP=(n,d)=>[
+`<b>혼돈 주머니</b>에 토큰 ${bag(d).length+6}개 넣기 (${DIFF[d][0]})`,
+'<b>조우 세트 6가지, 40장</b> 모으기<small>회합 16, 쥐 떼 3, 구울 7, 엄습하는 공포 7, 고대의 악 3, 으스스한 한기 4</small>',
+'<b>주요사건, 주요목적</b> 따로 쌓기<small>3장씩, 1a가 맨 위에 보이게 해요</small>',
+`<b>회합 참조 카드</b>를 주요사건 옆에 두기<small>${hardSide(d)?'어려움 / 전문가':'쉬움 / 보통'} 면이 보이게 해요</small>`,
+`<b>서재</b>를 놓고 뒤집어 단서 <b>${2*n}개</b> 올리기<small>인물 카드도 서재에 놓아요</small>`,
+'<b>나머지 장소 4장</b>은 옆에 치워 두기',
+'<b>구울 사제, 리타 챈들러</b>도 치워 두기',
+'<b>남은 26장</b>을 섞어 조우 덱 만들기',
+'덱을 섞고 <b>카드 5장, 자원 5개</b> 받기'];
+// n 이름, x 장수, li 지금 할 일
+const PLOT=[
+{n:'움켜쥐는 손',x:3,test:'민첩 3',li:['<b>민첩(3)</b> 테스트를 해요.','실패하면 3에서 <b>모자란 만큼 피해</b>를 받아요.','처리한 뒤 버려요.']},
+{n:'부패한 시체',x:3,test:'의지 3',li:['<b>의지(3)</b> 테스트를 해요.','실패하면 3에서 <b>모자란 만큼 공포</b>를 받아요.','처리한 뒤 버려요.']},
+{n:'고대의 악',x:3,li:['현재 주요사건에 <b>파멸 1개</b>를 놓아요.','파멸이 한계값만큼 모였으면 <b>바로 주요사건을 넘겨요.</b>','처리한 뒤 버려요.']},
+{n:'으스스한 한기',x:2,test:'의지 4',li:['<b>의지(4)</b> 테스트를 해요.','실패하면 내 <b>자산 1장</b>을 골라 버려요.','버릴 자산이 없으면 대신 <b>피해 2</b>를 받아요.','처리한 뒤 버려요.']},
+{n:'자욱한 안개',x:2,stay:'내 장소',li:['내가 있는 장소에 <b>붙여 둬요.</b> 한 장소에 1장만 붙어요.','그 장소는 <b>장막값이 2</b> 높아져요.','그 장소 조사에 <b>성공하면</b> 버려요.']},
+{n:'공포에 얼어붙다',x:2,test:'차례 끝, 의지 3',stay:'내 앞',li:['<b>내 앞</b>에 놓아둬요.','라운드마다 이동, 전투, 회피 중 <b>처음 하는 하나</b>는 행동이 <b>1번 더</b> 들어요.','<b>내 차례 끝</b>에 의지(3) 테스트를 해서 성공하면 버려요.']},
+{n:'시끄러운 소음',x:2,stay:'내 앞',li:['<b>내 앞</b>에 놓아둬요.','<b>자산과 이벤트를 낼 수 없어요.</b> 테스트에 보태는 것은 돼요.','<b>라운드 끝</b>에 버려요.']}];
+const ME='뽑으면 <b>나와 바로 교전</b>해요.',AWAY=p=>[`<b>${p}</b>에 놓아요. 조사자가 있으면 바로 교전해요.`,`${p}이 아직 게임에 없으면 <b>그냥 버려요.</b>`],WIN='쓰러뜨리면 버리지 말고 <b>승점 더미</b>에 둬요.';
+// v: 전투값, 체력, 회피값, 피해, 공포
+const FOES=[
+{n:'들끓는 쥐 떼',x:3,v:[1,1,3,1,0],li:[ME,'<b>사냥꾼</b>이라 교전 중이 아니면 적 단계에 쫓아와요.']},
+{n:'구울 하수인',x:3,g:1,v:[2,2,2,1,1],li:[ME]},
+{n:'굶주린 구울',x:1,g:1,v:[3,3,3,1,1],li:[ME,'교전할 사람을 골라야 하면 <b>남은 체력이 가장 적은</b> 조사자를 노려요.']},
+{n:'냉기 구울',x:1,g:1,v:[3,4,4,2,1],li:[...AWAY('지하실'),WIN+' (1점)']},
+{n:'식인귀',x:1,g:1,v:[4,4,1,1,2],li:[...AWAY('다락방'),WIN+' (1점)']},
+{n:'구울 사제',x:1,g:1,per:1,v:[4,5,4,2,2],li:['처음에는 <b>치워 둬요.</b> 카드에서 시킬 때만 나와요.','<b>사냥꾼</b>이고 <b>힘이 가장 높은</b> 조사자를 노려요.','<b>보복:</b> 서 있는 구울 사제를 공격하다 실패하면 바로 공격받아요.',WIN+' (2점)']}];
+const GH='내 장소에 구울 적이 있으면';
+const CHAOS=h=>[
+['t-skull',h?'−2':'−구울 수',h?'실패하면 테스트 뒤에 조우 덱과 버린 더미에서 구울 적 1장을 찾아 뽑고, 조우 덱을 섞어요.':'내 장소에 있는 구울 적이 2이면 −2, 없으면 0이에요.'],
+['t-hood',h?'하나 더':'−1',h?'토큰을 1개 더 뽑아요. 실패하면 공포 2를 받아요.':'실패하면 공포 1을 받아요.'],
+['t-slab',h?'−4':'−2',h?GH+' 피해 1과 공포 1을 받아요. 성공해도 받아요.':GH+' 피해 1을 받아요. 성공해도 받아요.'],
+['t-fail','실패','숫자와 상관없이 바로 실패예요. 내 능력값은 0으로 쳐요.'],
+['t-star','조사자','내 조사자 카드대로 해요. 로랜드는 내 장소에 있는 단서 하나마다 +1이에요.']];
+// 주요사건·주요목적: v 넘기는 조건, now 앞면에서 챙길 것, flip 뒤집은 뒤 할 일
+const PLOTS=(n,act)=>[
+{v:'파멸 3개',now:[],flip:['대표 조사자가 <b>둘 중 하나</b>를 골라요.','① 모두 손에서 카드 1장을 무작위로 버리기','② 대표 조사자가 공포 2 받기']},
+{v:'파멸 7개',now:[],flip:['버린 조우 카드를 조우 덱에 합쳐 <b>섞어요.</b>','<b>구울 적</b>이 나올 때까지 위에서 1장씩 버려요.','나온 구울 적은 <b>대표 조사자</b>가 뽑아요.']},
+{v:'파멸 10개',now:['<b>적 단계 끝:</b> 교전 중이 아닌 구울 적은 모두 거실 쪽으로 1칸 가요.','<b>라운드 끝:</b> 복도와 거실에 있는 구울 적 수만큼 여기에 파멸을 놓아요.'],
+ flip:act<3?['이번 판이 끝나요.','캠페인 안내서 <b>3쪽의 결말 3</b>을 읽어요.']:['후퇴하지 못한 조사자는 쓰러지고 <b>육체적 트라우마</b> 1을 겪어요.','이번 판이 끝나요. 캠페인 안내서 2쪽의 <b>“아무 결말에도 도달하지 못했다면”</b>을 읽어요.']}];
+const GOALS=n=>[
+{v:`단서 ${2*n}개`,now:['단서를 함께 내요. 행동은 안 써요.'],flip:['치워 둔 <b>복도, 지하실, 다락방, 거실</b>을 놓아요.','<b>서재에 있던 적</b>은 교전 중이어도 모두 버려요.','모두 <b>복도</b>로 옮기고 복도를 뒤집어요.','<b>서재</b>는 게임에서 빼요.']},
+{v:`단서 ${3*n}개`,now:['<b>라운드가 끝날 때</b>만, <b>복도에 있는</b> 조사자끼리 단서를 낼 수 있어요.'],flip:['<b>거실</b>을 뒤집어요. 이제 들어갈 수 있어요.','<b>리타 챈들러</b>를 거실에 놓아요.','<b>구울 사제</b>를 복도에 놓아요. 조사자가 있으면 바로 교전해요.']},
+{v:'구울 사제',now:['<b>구울 사제</b>를 쓰러뜨리면 넘겨요.','거실에서는 행동 1번으로 <b>후퇴</b>하거나 <b>리타와 협상</b>할 수 있어요. 협상은 지식(4) 테스트이고, 성공하면 리타를 데려와요.'],flip:['카드에 적힌 <b>두 가지 중 하나</b>를 대표 조사자가 골라요.','고른 결말 번호를 캠페인 안내서에서 읽어요. <b>1은 2쪽, 2는 3쪽</b>이에요.']}];
+const HKEEP='gwanbomi-arkham-gathering',HNEW=()=>({tab:'prep',done:[],diff:'normal',plot:1,foe:0,trick:0,goal:1});
+let H=HNEW(),open='',sure=false;
+try{const h=JSON.parse(localStorage.getItem(HKEEP));if(h&&Array.isArray(h.done)&&DIFF[h.diff]&&[1,2,3].includes(h.plot)&&[1,2,3].includes(h.goal)&&PLOT[h.trick]&&FOES[h.foe]&&['prep','trick','foe','chaos','track'].includes(h.tab))H=h}catch{}
+const hkeep=()=>{try{localStorage.setItem(HKEEP,JSON.stringify(H))}catch{}};
+const people=()=>`<div class="row">${[1,2,3,4].map(i=>`<button data-n="${i}" aria-pressed="${G.n===i}">${i}명</button>`).join('')}</div>`;
+const finder=(all,i,k)=>`<div class="find">${all.map((c,j)=>`<button data-${k}="${j}" aria-pressed="${i===j}">${c.n}</button>`).join('')}</div>`;
+const trackCard=(kind,name,k,i,c,last)=>{const o=open===kind,key=kind==='plot'?'주요사건':'주요목적';
+ return `<div class="track ${k}"><div class="hd"><b>${ic(kind)}${name} ${i}</b><span>${c.v}</span></div>${o?`<p class="lead2">카드를 뒤집은 뒤</p>${list(c.flip)}`:c.now.length?list(c.now):`<ul><li>신화 단계에 센 파멸이 ${c.v.replace('파멸 ','').replace('개','개 이상')}이면 넘겨요.</li></ul>`}
+<div class="two links">${o?`<button data-g="hide">가리기</button>${last?'':`<button data-g="${kind}+">다 했어요, 다음 카드</button>`}`:`${i>1?`<button data-g="${kind}-">앞 카드로</button>`:''}<button data-g="${kind}?"${i>1?'':' style="grid-column:1/-1"'} aria-label="${key} 넘길 때 할 일 보기">넘길 때 할 일 보기</button>`}</div></div>`};
+function gather(){
+ $('#gtabs').innerHTML=[['prep','준비'],['trick','음모'],['foe','적'],['chaos','토큰'],['track','사건·목적']].map(([v,t])=>`<button data-h="${v}" aria-pressed="${H.tab===v}">${t}</button>`).join('');
+ const box=$('#v-gather .panel'),n=G.n;box.className='panel g-'+H.tab;
+ if(H.tab==='prep')box.innerHTML=`${people()}<div class="cks">${PREP(n,H.diff).map((t,i)=>`<button class="ck" data-c="${i}" aria-pressed="${H.done.includes(i)}"><i>${H.done.includes(i)?ic('tick'):i+1}</i><span>${t}</span>${pics(PICS[i])}</button>`).join('')}</div><p class="warn">안내서 2쪽 오른쪽은 <b>결말</b>이에요. 아직 읽지 마세요.</p><div class="two links"><button data-g="reset">${sure?'정말 지울까요?':'처음부터 다시'}</button><button data-g="play" class="on">진행 화면으로</button></div>${from('캠페인 안내서 1~2쪽 · 참조 안내서 13, 27쪽')}`;
+ if(H.tab==='trick'){const c=PLOT[H.trick];box.innerHTML=finder(PLOT,H.trick,'trick')+`<div class="say"><h2>${ic('trick')}${c.n}</h2><div class="chips"><div>조우 덱에<b>${c.x}장</b></div><div>테스트<b>${c.test||'없음'}</b></div><div>처리한 뒤<b>${c.stay?c.stay+'에 놓기':'버리기'}</b></div></div>${list(c.li)}</div>`+from('참조 안내서 11, 24쪽')}
+ if(H.tab==='foe'){const c=FOES[H.foe],[a,b,e,d,f]=c.v,hp=c.per?b*n:b;box.innerHTML=finder(FOES,H.foe,'foe')+`<div class="say"><h2>${ic('foe')}${c.n}</h2><div class="chips"><div>전투값<b>${a}</b></div><div>체력<b>${hp}</b></div><div>회피값<b>${e}</b></div><div>피해<b>${d}</b></div><div>공포<b>${f}</b></div></div><p class="kin">${c.g?'혼돈 토큰을 볼 때 구울 적으로 세요.':'혼돈 토큰을 볼 때 구울 적으로 세지 않아요.'}${c.per?`<br>체력은 1명당 5라서 ${n}명이면 ${hp}이에요.`:''}</p>${list(c.li)}</div>`+from('참조 안내서 7, 8, 10, 16쪽')}
+ if(H.tab==='chaos'){const h=hardSide(H.diff);box.innerHTML=`<div class="row">${Object.entries(DIFF).map(([v,[t]])=>`<button data-diff="${v}" aria-pressed="${H.diff===v}">${t}</button>`).join('')}</div><div class="bag"><p>주머니에 넣을 토큰 <b>${bag(H.diff).length+6}개</b></p><div>${bag(H.diff).map(num).join('')}${['t-skull','t-skull','t-hood','t-slab','t-fail','t-star'].map(i=>ic(i)).join('')}</div></div>${CHAOS(h).map(([i,v,t])=>`<div class="tok">${ic(i)}<b>${v}</b><p>${t}</p></div>`).join('')}${from('캠페인 안내서 1쪽 · 회합 참조 카드 · 참조 안내서 21, 26쪽')}`}
+ if(H.tab==='track')box.innerHTML=trackCard('plot','주요사건','k1',H.plot,PLOTS(n,H.goal)[H.plot-1],H.plot===3)+trackCard('goal','주요목적','k4',H.goal,GOALS(n)[H.goal-1],H.goal===3)+`<p class="kin">주요사건을 넘길 때는 놓인 파멸을 모두 치워요. 쓰지 않은 단서는 그대로 남아요.</p>`+from('규칙서 13쪽 · 참조 안내서 14, 24쪽');
+}
+$('#v-gather').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset,g=D.g;if(g!=='reset')sure=false;
+ if(D.h){H.tab=D.h;open=''}
+ if(D.n)setPeople(+D.n);
+ if(D.c){const c=+D.c;H.done=H.done.includes(c)?H.done.filter(x=>x!==c):[...H.done,c]}
+ if(D.trick)H.trick=+D.trick;if(D.foe)H.foe=+D.foe;if(D.diff)H.diff=D.diff;
+ if(g==='hide')open='';
+ if(g==='play'){show('play');return}
+ if(g==='reset'){if(sure)H={...HNEW(),diff:H.diff};sure=!sure}
+ const m=/^(plot|goal)(.)$/.exec(g||'');if(m){if(m[2]==='?')open=m[1];else{H[m[1]]+=m[2]==='+'?1:-1;open=''}}
+ hkeep();gather()});
+
+// ── 메뉴 ──
+function show(t){tab=t;const big=PAGES[t]?'page':t;for(const v of ['page','play','gather','deck','judge'])$('#v-'+v).hidden=v!==big;
+ document.querySelectorAll('nav button').forEach(b=>b.dataset.t===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ if(PAGES[t])page();if(t==='deck')deck();if(t==='play')play();if(t==='gather')gather();history.replaceState(null,'','#'+t)}
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
+if(G.r)front=false;
+show(['study','quiz','play','gather','judge','deck'].includes(location.hash.slice(1))?location.hash.slice(1):'intro');
+</script>
+</body></html>
