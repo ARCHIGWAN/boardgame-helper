@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
-<title>보드게임 도우미</title>
+<title>관보미</title>
+<meta name="apple-mobile-web-app-title" content="관보미">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="팬이 만든 비공식 보드게임 도우미">
 <meta name="theme-color" content="#a5dccb">
@@ -20,7 +21,8 @@ body{height:100vh;height:100dvh;display:flex;flex-direction:column;background:va
 .mat{position:fixed;inset:0;width:100%;height:100%;z-index:-2}
 header{position:relative;flex:none;overflow:hidden}
 header svg{display:block;width:100%;height:84px}
-h1{position:absolute;left:max(18px,calc(50% - 222px));top:0;font:400 30px/84px "ONE Mobile Title","Bookk Gothic",sans-serif}
+h1{position:absolute;left:max(18px,calc(50% - 222px));top:14px;font:400 36px/38px "ONE Mobile Title","Bookk Gothic",sans-serif}
+h1 small{display:block;margin-top:2px;font-size:14px;line-height:18px}
 .pip{fill:var(--pip);stroke:none}
 main{flex:1;min-height:0;width:100%;max-width:480px;margin:auto;padding:14px 14px 4px;display:grid;grid-auto-rows:minmax(0,1fr);gap:12px}
 /* 게임이 다섯 개부터는 두 줄로 놓아 한 화면에 담는다 */
@@ -47,7 +49,7 @@ footer{flex:none;padding:6px 14px 12px;text-align:center;font-size:13px}
 <svg viewBox="0 0 390 84" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
 <g stroke="#2a1236" stroke-width="2"><use href="#card" transform="translate(290 46) rotate(-16) scale(1.150)" fill="#7cc0ff"/><use href="#card" transform="translate(309 43) rotate(4) scale(1.150)" fill="#ffd95c"/><use href="#pawn" transform="translate(338 48) scale(1.150)" fill="#ff7f61"/></g>
 <g fill="#fffaf3" stroke="#2a1236" stroke-width="2" style="--pip:#2a1236"><use href="#die" transform="translate(365 53) rotate(12)"/></g></svg>
-<h1>보드게임 도우미</h1>
+<h1>관보미<small>보드게임 도우미</small></h1>
 </header>
 <main></main>
 <footer>팬이 만든 비공식 도우미예요. 규칙서가 우선이에요.</footer>
