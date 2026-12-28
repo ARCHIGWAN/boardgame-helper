@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>보드게임 도우미</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="팬이 만든 비공식 보드게임 도우미">
+<meta name="theme-color" content="#1c0a26">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="app.js" defer></script>
+<style>
+/* 글꼴: 부크크고딕(Bookk Gothic, (주)부크크) */
+@font-face{font-family:"Bookk Gothic";font-weight:400;src:url("fonts/Bookk_Gothic_Light.ttf") format("truetype");font-display:swap}
+@font-face{font-family:"Bookk Gothic";font-weight:700;src:url("fonts/Bookk_Gothic_Bold.ttf") format("truetype");font-display:swap}
+:root{color-scheme:dark;--bg:#2a1236;--deep:#1c0a26;--ink:#fff4ea;--soft:#ecdcea;--hot:#ff7f61;--y:#ffd95c}
+*{box-sizing:border-box;margin:0}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:400 14px/1.5 "Bookk Gothic",system-ui,sans-serif;word-break:keep-all}
+header{position:relative;flex:none;overflow:hidden;background:var(--deep)}
+header svg{display:block;width:100%;height:84px}
+h1{position:absolute;left:max(18px,calc(50% - 222px));top:0;font-size:30px;line-height:84px}
+main{flex:1;min-height:0;width:100%;max-width:480px;margin:auto;padding:14px 14px 4px;display:grid;grid-auto-rows:minmax(0,1fr);gap:12px}
+/* 게임이 다섯 개부터는 두 줄로 놓아 한 화면에 담는다 */
+main.many{grid-template-columns:1fr 1fr}
+.game{position:relative;overflow:hidden;max-height:230px;border-radius:20px;color:inherit;text-decoration:none;box-shadow:inset 0 0 0 2px #8d6a9c}
+.game img{display:block;width:100%;height:100%;object-fit:cover;object-position:right center;position:relative;z-index:-1}
+.game::after{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid #8d6a9c;pointer-events:none}
+.game h2{position:absolute;left:16px;right:12px;bottom:12px;font-size:25px;line-height:1.2;text-shadow:0 0 8px var(--deep),0 1px 3px var(--deep)}
+.many .game h2{left:12px;bottom:10px;font-size:18px}
+.soon img{opacity:.45}.soon h2{color:var(--soft)}
+.soon span{position:absolute;left:14px;top:12px;padding:3px 11px;border-radius:14px;background:var(--y);color:#24102e;font-weight:700}
+a.game:active{transform:scale(.98)}
+a.game:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+footer{flex:none;padding:6px 14px 12px;text-align:center;font-size:13px;color:var(--soft)}
+</style></head><body>
+<header>
+<svg viewBox="0 0 390 84" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+<g fill="#fff4ea"><circle cx="22" cy="14" r="1.5"/><circle cx="96" cy="72" r="1.2"/><circle cx="160" cy="12" r="1.8"/><circle cx="252" cy="68" r="1.5"/><circle cx="272" cy="16" r="1.5"/></g>
+<defs><clipPath id="pl"><circle cx="336" cy="66" r="48"/></clipPath></defs>
+<g clip-path="url(#pl)"><path d="M288 18h96v96h-96z" fill="#ff7f61"/><path d="M280 48q32 12 58 1t56 4v10q-32-9-56 1t-58-4z" fill="#ffb08f"/><path d="M280 78q38 10 64 1t50 2v12H280z" fill="#e65f4d"/><path d="M350 16a48 48 0 0 1 0 100q32-50 0-100z" fill="#a8364a" opacity=".55"/></g>
+</svg>
+<h1>보드게임 도우미</h1>
+</header>
+<main></main>
+<footer>팬이 만든 비공식 도우미예요. 규칙서가 우선이에요.</footer>
+<script>
+// games.json의 한 줄이 카드 하나가 된다. 그림은 games/폴더이름/icon.svg를 쓴다.
+const list = document.querySelector('main');
+(async () => {
+  const response = await fetch('games.json');
+  if (!response.ok) throw new Error(`games.json ${response.status}`);
+  const games = await response.json();
+  list.classList.toggle('many', games.length > 4);
+  list.replaceChildren(...games.map(({ folder, name, ready }) => {
+    const card = document.createElement(ready ? 'a' : 'div');
+    card.className = ready ? 'game' : 'game soon';
+    if (ready) card.href = `games/${folder}/`;
+    const picture = new Image();
+    picture.src = `games/${folder}/icon.svg`;
+    picture.alt = '';
+    const title = document.createElement('h2');
+    title.textContent = name;
+    card.append(picture, title);
+    if (!ready) card.append(Object.assign(document.createElement('span'), { textContent: '준비 중' }));
+    return card;
+  }));
+})().catch(error => {
+  console.error(error);
+  list.textContent = '게임 목록을 불러오지 못했어요. 인터넷을 확인하고 다시 열어 주세요.';
+});
+// 앱을 30분 넘게 내려 두었다가 다시 켜면 새 목록을 받아 온다.
+let left = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) left = Date.now();
+  else if (left && Date.now() - left > 30 * 60 * 1000) location.reload();
+});
+</script>
+</body></html>

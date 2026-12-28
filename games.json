@@ -1,0 +1,5 @@
+[
+  { "folder": "space-crew", "name": "스페이스 크루", "ready": true },
+  { "folder": "arkham-horror-card", "name": "아컴호러 카드게임", "ready": false },
+  { "folder": "terraforming-mars", "name": "테라포밍 마스", "ready": false }
+]
