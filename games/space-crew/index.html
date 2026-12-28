@@ -538,7 +538,8 @@ function show(top){
   if(v==='learn'){jump(S.step);pos()}else tab('#'+v);
   if(top)scrollTo(0,v==='learn'?0:document.querySelector('header').offsetHeight);
 }
-const fit=()=>$('v-learn').style.zoom=Math.max(.7,Math.min(1.85,(innerWidth-(innerWidth>600?32:20))/392,(innerHeight-95)/636));
+// 폰에서 innerWidth는 그림이 삐져나온 너비까지 재서 화면이 커진다. 폰의 실제 화면 크기인 clientWidth, clientHeight로 잰다.
+const fit=()=>{const {clientWidth:w,clientHeight:h}=document.documentElement;$('v-learn').style.zoom=Math.max(.7,Math.min(1.85,(w-(w>600?32:20))/392,(h-95)/636))};
 fit();addEventListener('resize',fit);
 const prep=()=>{$('f1').hidden=!!S.flow;$('f2').hidden=!S.flow;$('flow').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',!!+b.dataset.v===!!S.flow));const wy=S.why||0;$('r1').hidden=$('r2').hidden=$('r3').hidden=wy!==0;$('c1').hidden=$('c2').hidden=wy!==1;$('w1').hidden=$('w2').hidden=wy!==2;$('d1').hidden=$('d2').hidden=wy!==3;$('why').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===wy));$('play').classList.toggle('rk',!!S.rk);$('lead').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',!!+b.dataset.r===!!S.rk));
 const n=S.ppl||3,d=n===2;$('trio').hidden=d;$('duo').hidden=!d;document.querySelectorAll('.pp').forEach(b=>b.firstChild.textContent=n+'명');
