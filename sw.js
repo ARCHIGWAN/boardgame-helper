@@ -5,7 +5,7 @@ const BASIC = [
   './', 'games.json', 'manifest.json', 'app.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
-const FONTS = ['fonts/Bookk_Gothic_Bold.ttf', 'fonts/Bookk_Gothic_Light.ttf'];
+const FONTS = ['fonts/Bookk_Gothic_Bold.ttf', 'fonts/Bookk_Gothic_Light.ttf', 'fonts/ONE_Mobile_Title.otf'];
 const WAIT = 3000; // 인터넷이 느리면 이 시간(밀리초)까지만 기다리고 저장해 둔 것을 먼저 보여 준다.
 
 const full = path => new URL(path, self.registration.scope).href;
