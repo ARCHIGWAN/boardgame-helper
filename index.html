@@ -28,14 +28,16 @@ h1 small{display:block;margin-top:2px;font-size:14px;line-height:18px}
 main{flex:1;min-height:0;width:100%;max-width:480px;margin:auto;padding:14px 14px 4px;display:grid;grid-auto-rows:minmax(0,1fr);gap:12px}
 /* 게임이 다섯 개부터는 두 줄로 놓아 한 화면에 담는다 */
 main.many{grid-template-columns:1fr 1fr}
-.game{position:relative;isolation:isolate;overflow:hidden;max-height:230px;border-radius:20px;background:#fff;color:var(--ink);text-decoration:none;box-shadow:0 4px 0 #2a123638}
+.game{position:relative;isolation:isolate;overflow:hidden;max-height:230px;border-radius:20px;background:#fff;color:var(--ink);text-decoration:none}
+/* 버튼 기준 그림: 누를 수 있는 게임만 아래 그림자, 누르면 들어간다. 준비 중인 게임은 그림자 없이 흐리게 */
+a.game{box-shadow:0 5px 0 #2a1236b0}
 .game img{display:block;width:100%;height:100%;object-fit:cover;object-position:right center;position:relative;z-index:-1;clip-path:inset(2px round 18px)}
 .game::after{content:"";position:absolute;inset:0;border-radius:inherit;border:5px solid #fffaf3;pointer-events:none}
 .game h2{position:absolute;left:18px;right:14px;bottom:14px;font-size:25px;line-height:1.2;text-shadow:0 0 8px var(--deep),0 1px 3px var(--deep)}
 .many .game h2{left:14px;bottom:12px;font-size:18px}
 .soon img{opacity:.38}.soon h2{color:var(--plum);text-shadow:0 0 6px #fff,0 0 3px #fff}
 .soon span{position:absolute;left:16px;top:15px;padding:3px 11px;border-radius:14px;background:var(--y);color:#24102e;font-weight:700}
-a.game:active{transform:scale(.98)}
+a.game:active{transform:translateY(3px);box-shadow:0 2px 0 #2a1236b0}
 a.game:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
 footer{flex:none;padding:6px 14px 12px;text-align:center;font-size:13px}
 </style></head><body>
